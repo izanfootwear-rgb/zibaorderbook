@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ZIBA ORDER TAKING — Gold &amp; Diamonds Order Book</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- jsPDF for generating clean PDF order slips -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
@@ -963,6 +964,22 @@ text-align: left;
 </div>
 </header>
 
+<!-- ZIBA CLOUD SYNC PANEL -->
+<section class="card" id="cloudSyncPanel" style="margin-bottom:18px;">
+<div class="section-title"><span>Cloud Sync — Secure Account</span><span id="cloudSyncStatus" style="font-size:.8rem;color:var(--muted);font-weight:600;">Not connected</span></div>
+<p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">Sign in with your ZIBA cloud account to back up orders and sync them across devices.</p>
+<div class="grid" style="margin-bottom:10px;">
+<div><label for="cloudEmail">Email</label><input type="email" id="cloudEmail" autocomplete="username" placeholder="Your account email" /></div>
+<div><label for="cloudPassword">Password</label><input type="password" id="cloudPassword" autocomplete="current-password" placeholder="Cloud account password" /></div>
+</div>
+<div class="actions">
+<button type="button" class="btn-primary" id="cloudSignInBtn">Sign In &amp; Sync</button>
+<button type="button" class="btn-secondary" id="cloudSignOutBtn">Sign Out</button>
+<button type="button" class="btn-secondary" id="cloudSyncNowBtn">Sync Now</button>
+</div>
+<div id="cloudSyncMessage" class="status-msg" role="status" aria-live="polite"></div>
+</section>
+
 <!-- LIVE ORDER BOOK KPI SUMMARY -->
 <div class="kpi-grid" aria-label="Order Book Summary">
 <div class="kpi-card">
@@ -1484,6 +1501,7 @@ els.loginErrorMsg.textContent = "";
 els.loginPasswordInput.value = "";
 els.loginGateOverlay.classList.remove("open");
 document.body.classList.remove("locked");
+restoreCloudSession();
 });
 
 els.lockAppBtn.addEventListener("click", () => {
@@ -1610,7 +1628,10 @@ return [];
 
 function saveOrders() {
 localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+const owner = localStorage.getItem("ziba_gold_cloud_owner_v1");
+if (owner) localStorage.setItem(STORAGE_KEY + "_user_" + owner, JSON.stringify(orders));
 updateCountsAndKpis();
+scheduleCloudSync();
 }
 
 function getDueAlertState(order) {
@@ -2859,6 +2880,167 @@ if (found) handleShareTxt(found, false);
 };
 
 els.searchInput.addEventListener("input", renderTable);
+
+
+// SUPABASE CLOUD SYNC
+const SUPABASE_URL = "https://cqygvhppbtjtqmhixztk.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_RkqYG5zffHeALh8VpwhjTw_mdY8SZs2";
+const cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let cloudUser = null;
+let cloudReady = false;
+let cloudSyncTimer = null;
+let cloudSyncBusy = false;
+
+function setCloudStatus(message, isError = false) {
+const status = document.getElementById("cloudSyncStatus");
+const detail = document.getElementById("cloudSyncMessage");
+if (status) status.textContent = message;
+if (detail) {
+detail.textContent = message;
+detail.style.color = isError ? "var(--danger)" : "var(--success)";
+}
+}
+
+function mergeCloudOrders(localOrders, remoteOrders) {
+const merged = new Map();
+(remoteOrders || []).forEach((item) => {
+if (item && item.id) merged.set(String(item.id), normalizeOrder(item));
+});
+(localOrders || []).forEach((item) => {
+if (!item || !item.id) return;
+const key = String(item.id);
+const local = normalizeOrder(item);
+const remote = merged.get(key);
+if (!remote) {
+merged.set(key, local);
+return;
+}
+const localTime = Date.parse(local.updatedAt || "");
+const remoteTime = Date.parse(remote.updatedAt || "");
+if (!Number.isFinite(remoteTime) || (Number.isFinite(localTime) && localTime >= remoteTime)) {
+merged.set(key, local);
+}
+});
+return Array.from(merged.values());
+}
+
+async function loadAndMergeCloudOrders() {
+if (!cloudUser) return;
+setCloudStatus("Loading cloud orders…");
+
+// Keep each signed-in account's device copy separate.
+const ownerKey = "ziba_gold_cloud_owner_v1";
+const previousOwner = localStorage.getItem(ownerKey);
+if (previousOwner && previousOwner !== cloudUser.id) {
+localStorage.setItem(STORAGE_KEY + "_user_" + previousOwner, JSON.stringify(orders));
+const savedForThisUser = localStorage.getItem(STORAGE_KEY + "_user_" + cloudUser.id);
+orders = savedForThisUser ? JSON.parse(savedForThisUser) : [];
+} else if (!previousOwner) {
+const legacyOrders = orders;
+const savedForThisUser = localStorage.getItem(STORAGE_KEY + "_user_" + cloudUser.id);
+orders = savedForThisUser ? JSON.parse(savedForThisUser) : legacyOrders;
+}
+localStorage.setItem(ownerKey, cloudUser.id);
+
+const { data, error } = await cloudClient.from("ziba_orderbooks")
+.select("orders").eq("user_id", cloudUser.id).maybeSingle();
+if (error) throw error;
+orders = mergeCloudOrders(orders, data && Array.isArray(data.orders) ? data.orders : []);
+localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+localStorage.setItem(STORAGE_KEY + "_user_" + cloudUser.id, JSON.stringify(orders));
+renderTable();
+cloudReady = true;
+await uploadCloudOrders();
+}
+
+async function uploadCloudOrders() {
+if (!cloudUser || !cloudReady || cloudSyncBusy) return;
+cloudSyncBusy = true;
+try {
+const payload = JSON.stringify(orders);
+if (payload.length > 4000000) {
+setCloudStatus("Cloud sync paused: data is too large. Reduce photo sizes.", true);
+return;
+}
+const { error } = await cloudClient.from("ziba_orderbooks").upsert({
+user_id: cloudUser.id, orders, updated_at: new Date().toISOString()
+}, { onConflict: "user_id" });
+if (error) throw error;
+setCloudStatus("Synced just now");
+} catch (error) {
+console.error("ZIBA cloud sync failed:", error);
+setCloudStatus(error.message || "Cloud sync failed. Device copy remains saved.", true);
+} finally {
+cloudSyncBusy = false;
+}
+}
+
+function scheduleCloudSync() {
+if (!cloudReady || !cloudUser) return;
+clearTimeout(cloudSyncTimer);
+cloudSyncTimer = setTimeout(() => uploadCloudOrders(), 1200);
+}
+
+async function restoreCloudSession() {
+try {
+const { data, error } = await cloudClient.auth.getSession();
+if (error) throw error;
+if (data.session) {
+cloudUser = data.session.user;
+document.getElementById("cloudEmail").value = cloudUser.email || "";
+await loadAndMergeCloudOrders();
+} else {
+setCloudStatus("Not connected");
+}
+} catch (error) {
+console.error("ZIBA cloud session restore failed:", error);
+setCloudStatus(error.message || "Could not restore cloud session.", true);
+}
+}
+
+document.getElementById("cloudSignInBtn").addEventListener("click", async () => {
+const email = document.getElementById("cloudEmail").value.trim();
+const password = document.getElementById("cloudPassword").value;
+if (!email || !password) {
+setCloudStatus("Enter your cloud account email and password.", true);
+return;
+}
+try {
+setCloudStatus("Signing in…");
+cloudReady = false;
+const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+if (error) throw error;
+cloudUser = data.user;
+document.getElementById("cloudPassword").value = "";
+await loadAndMergeCloudOrders();
+} catch (error) {
+cloudReady = false;
+console.error("ZIBA cloud sign-in failed:", error);
+setCloudStatus(error.message || "Sign-in failed.", true);
+}
+});
+
+document.getElementById("cloudSignOutBtn").addEventListener("click", async () => {
+try {
+cloudReady = false;
+clearTimeout(cloudSyncTimer);
+const { error } = await cloudClient.auth.signOut();
+if (error) throw error;
+cloudUser = null;
+setCloudStatus("Signed out. Local orders remain saved on this device.");
+} catch (error) {
+setCloudStatus(error.message || "Could not sign out.", true);
+}
+});
+
+document.getElementById("cloudSyncNowBtn").addEventListener("click", async () => {
+if (!cloudUser) {
+setCloudStatus("Sign in to your cloud account first.", true);
+return;
+}
+await uploadCloudOrders();
+});
+
 
 applyLogo();
 createItemBlock();
