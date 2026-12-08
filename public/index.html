@@ -1,0 +1,2871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZIBA ORDER TAKING — Gold &amp; Diamonds Order Book</title>
+<!-- jsPDF for generating clean PDF order slips -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+--gold: #b88b2a;
+--gold-bright: #d4a843;
+--gold-light: #fbf7ed;
+--gold-dark: #7d5b13;
+--obsidian: #181510;
+--espresso: #2d2310;
+--bg: #f4f2ec;
+--card: #ffffff;
+--text: #1b1915;
+--muted: #686257;
+--border: #e3dccb;
+--success: #1b7a3d;
+--success-bg: #e7f6ec;
+--warn: #8a5a00;
+--warn-bg: #fff4d6;
+--info: #174ea6;
+--info-bg: #e8f0fe;
+--danger: #b42318;
+--danger-bg: #fee4e2;
+}
+
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+background: var(--bg);
+color: var(--text);
+padding: 20px;
+line-height: 1.45;
+}
+
+.container {
+max-width: 1220px;
+margin: 0 auto;
+}
+
+body.locked .container {
+filter: blur(8px);
+pointer-events: none;
+user-select: none;
+}
+
+/* PREMIUM BRAND HEADER */
+header {
+background: linear-gradient(135deg, var(--obsidian) 0%, var(--espresso) 60%, #453414 100%);
+color: #fff;
+padding: 20px 26px;
+border-radius: 16px;
+margin-bottom: 18px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 16px;
+border: 1px solid rgba(212, 168, 67, 0.35);
+border-bottom: 4px solid var(--gold-bright);
+box-shadow: 0 8px 24px rgba(24, 21, 16, 0.14);
+}
+
+.brand-lockup {
+display: flex;
+align-items: center;
+gap: 16px;
+}
+
+.brand-logo-wrap {
+width: 74px;
+height: 74px;
+border-radius: 50%;
+background: #f9f8f6;
+padding: 6px;
+display: flex;
+align-items: center;
+justify-content: center;
+border: 2px solid var(--gold-bright);
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+flex-shrink: 0;
+}
+
+.brand-logo-wrap img {
+width: 100%;
+height: 100%;
+object-fit: contain;
+border-radius: 50%;
+}
+
+.brand-title {
+font-size: 1.5rem;
+font-weight: 800;
+letter-spacing: 1px;
+color: #f8e4a6;
+}
+
+.brand-sub {
+font-size: 0.78rem;
+letter-spacing: 2.2px;
+text-transform: uppercase;
+color: #d8c28a;
+margin-top: 2px;
+}
+
+.brand-desc {
+font-size: 0.85rem;
+color: #e9dec2;
+margin-top: 4px;
+}
+
+.header-right {
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+gap: 8px;
+}
+
+.header-pill {
+background: rgba(255, 255, 255, 0.08);
+border: 1px solid rgba(212, 168, 67, 0.4);
+padding: 6px 12px;
+border-radius: 999px;
+font-size: 0.84rem;
+font-weight: 600;
+color: #f8e4a6;
+}
+
+.header-btns {
+display: flex;
+gap: 6px;
+flex-wrap: wrap;
+justify-content: flex-end;
+}
+
+/* KPI DASHBOARD STRIP */
+.kpi-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+gap: 12px;
+margin-bottom: 20px;
+}
+
+.kpi-card {
+background: var(--card);
+border: 1px solid var(--border);
+border-top: 3px solid var(--gold);
+border-radius: 12px;
+padding: 14px 16px;
+box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.kpi-label {
+font-size: 0.75rem;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.4px;
+color: var(--muted);
+}
+
+.kpi-val {
+font-size: 1.25rem;
+font-weight: 800;
+color: var(--espresso);
+margin-top: 4px;
+}
+
+.kpi-note {
+font-size: 0.76rem;
+color: var(--muted);
+margin-top: 2px;
+}
+
+.card {
+background: var(--card);
+border-radius: 14px;
+padding: 22px;
+margin-bottom: 22px;
+box-shadow: 0 2px 12px rgba(24, 21, 16, 0.05);
+border: 1px solid var(--border);
+}
+
+.section-title {
+font-size: 1.06rem;
+font-weight: 800;
+color: var(--gold-dark);
+margin-bottom: 14px;
+padding-bottom: 8px;
+border-bottom: 1px solid #efe9d8;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 8px;
+}
+
+.sub-heading {
+font-size: 0.94rem;
+font-weight: 700;
+color: var(--espresso);
+margin: 18px 0 10px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 8px;
+}
+
+.grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+gap: 14px;
+margin-bottom: 14px;
+}
+
+.full-width {
+grid-column: 1 / -1;
+}
+
+label {
+display: block;
+font-size: 0.83rem;
+font-weight: 600;
+margin-bottom: 5px;
+color: #2f2a22;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="tel"],
+input[type="search"],
+select,
+textarea {
+width: 100%;
+padding: 10px 12px;
+border: 1px solid var(--border);
+border-radius: 8px;
+font-size: 0.94rem;
+background: #fcfbf8;
+color: var(--text);
+transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+outline: none;
+border-color: var(--gold);
+background: #fff;
+box-shadow: 0 0 0 3px rgba(184, 139, 42, 0.14);
+}
+
+textarea {
+resize: vertical;
+min-height: 62px;
+}
+
+/* MULTI-ITEM CARD */
+.item-block {
+background: var(--gold-light);
+border: 1px solid #e6d8b5;
+border-left: 4px solid var(--gold);
+border-radius: 10px;
+padding: 16px;
+margin-bottom: 14px;
+}
+
+.item-block-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 12px;
+padding-bottom: 6px;
+border-bottom: 1px dashed #dcc896;
+}
+
+.item-block-title {
+font-weight: 800;
+font-size: 0.95rem;
+color: var(--gold-dark);
+}
+
+.weight-diff-hint {
+font-size: 0.78rem;
+color: var(--muted);
+margin-top: 4px;
+}
+
+/* SUMMARY STRIPS */
+.summary-strip {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+gap: 12px;
+background: var(--gold-light);
+border: 1px solid #e4d3a5;
+border-radius: 10px;
+padding: 12px 14px;
+margin: 12px 0 16px;
+}
+
+.summary-box {
+background: #fff;
+border: 1px solid #eadcc0;
+border-radius: 8px;
+padding: 10px 12px;
+}
+
+.summary-label {
+font-size: 0.74rem;
+font-weight: 700;
+color: var(--muted);
+text-transform: uppercase;
+letter-spacing: 0.35px;
+}
+
+.summary-value {
+font-size: 1.04rem;
+font-weight: 800;
+color: var(--gold-dark);
+margin-top: 2px;
+}
+
+.summary-value.balance-due {
+color: var(--danger);
+}
+
+.summary-value.balance-clear {
+color: var(--success);
+}
+
+.photo-box {
+display: flex;
+align-items: center;
+gap: 14px;
+flex-wrap: wrap;
+background: #fff;
+padding: 10px 12px;
+border-radius: 8px;
+border: 1px dashed var(--gold);
+}
+
+.photo-preview {
+width: 72px;
+height: 72px;
+border-radius: 8px;
+object-fit: cover;
+background: #faf8f3;
+border: 1px solid var(--border);
+display: none;
+}
+
+/* TRACKING STEPPER BAR */
+.tracker-box {
+background: #faf8f2;
+border: 1px solid #e4d7b6;
+border-radius: 12px;
+padding: 14px 16px;
+margin: 14px 0;
+}
+
+.stage-stepper {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+gap: 8px;
+margin-top: 10px;
+}
+
+.stage-chip {
+padding: 8px 10px;
+border-radius: 8px;
+border: 1px solid var(--border);
+background: #fff;
+font-size: 0.78rem;
+font-weight: 700;
+color: var(--muted);
+display: flex;
+align-items: center;
+gap: 6px;
+}
+
+.stage-chip.done {
+background: var(--success-bg);
+border-color: #9dd4b0;
+color: var(--success);
+}
+
+.stage-chip.current {
+background: var(--gold-light);
+border-color: var(--gold);
+color: var(--gold-dark);
+box-shadow: 0 0 0 2px rgba(184, 139, 42, 0.16);
+}
+
+.received-box {
+display: flex;
+align-items: center;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 12px;
+background: #f2f9f4;
+border: 1px solid #b9dfc6;
+padding: 12px 16px;
+border-radius: 10px;
+margin: 14px 0 18px;
+}
+
+.received-toggle-left {
+display: flex;
+align-items: center;
+gap: 10px;
+}
+
+.received-box input[type="checkbox"] {
+width: 20px;
+height: 20px;
+accent-color: var(--success);
+cursor: pointer;
+}
+
+.received-box label {
+margin: 0;
+font-size: 0.96rem;
+font-weight: 700;
+color: var(--success);
+cursor: pointer;
+}
+
+.share-group-box {
+background: #fcfaf4;
+border: 1px solid #e4d6b5;
+border-radius: 10px;
+padding: 12px 14px;
+margin-top: 12px;
+}
+
+.share-group-title {
+font-size: 0.8rem;
+font-weight: 800;
+text-transform: uppercase;
+letter-spacing: 0.4px;
+color: var(--gold-dark);
+margin-bottom: 8px;
+}
+
+.actions {
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+}
+
+button {
+padding: 10px 15px;
+border: none;
+border-radius: 8px;
+font-size: 0.88rem;
+font-weight: 600;
+cursor: pointer;
+transition: opacity 0.18s, transform 0.08s;
+}
+
+button:active {
+transform: scale(0.98);
+}
+
+button:hover {
+opacity: 0.92;
+}
+
+.btn-primary {
+background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+color: #fff;
+}
+
+.btn-add-item {
+background: #fff;
+color: var(--gold-dark);
+border: 1.5px solid var(--gold);
+}
+
+.btn-supplier-pdf {
+background: #5c3d08;
+color: #fff;
+}
+
+.btn-supplier-txt {
+background: #2f5233;
+color: #fff;
+}
+
+.btn-share-pdf {
+background: var(--espresso);
+color: #fff;
+}
+
+.btn-share-txt {
+background: #0f5132;
+color: #fff;
+}
+
+.btn-print {
+background: #1d4ed8;
+color: #fff;
+}
+
+.btn-track {
+background: #6b4423;
+color: #fff;
+}
+
+.btn-backup {
+background: #374151;
+color: #fff;
+}
+
+.btn-secondary {
+background: #e9e6de;
+color: #1c1c1e;
+}
+
+.btn-danger {
+background: var(--danger-bg);
+color: var(--danger);
+}
+
+.btn-sm {
+padding: 6px 9px;
+font-size: 0.77rem;
+}
+
+.status-msg {
+margin-top: 10px;
+font-size: 0.88rem;
+font-weight: 600;
+color: var(--success);
+min-height: 20px;
+}
+
+.toolbar {
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 12px;
+margin-bottom: 14px;
+}
+
+.toolbar-left {
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 10px;
+}
+
+.toolbar-right {
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 8px;
+}
+
+.filter-group {
+display: inline-flex;
+background: #f0ece2;
+padding: 3px;
+border-radius: 8px;
+gap: 2px;
+flex-wrap: wrap;
+}
+
+.filter-btn {
+padding: 6px 11px;
+font-size: 0.8rem;
+border-radius: 6px;
+background: transparent;
+color: #333;
+}
+
+.filter-btn.active {
+background: var(--gold);
+color: #fff;
+}
+
+.toolbar input[type="search"] {
+max-width: 245px;
+background: #fff;
+padding: 8px 12px;
+font-size: 0.86rem;
+}
+
+.table-wrap {
+overflow-x: auto;
+}
+
+table {
+width: 100%;
+border-collapse: collapse;
+font-size: 0.85rem;
+}
+
+th, td {
+padding: 10px 8px;
+border-bottom: 1px solid var(--border);
+text-align: left;
+vertical-align: top;
+}
+
+th {
+background: #faf7f0;
+font-weight: 700;
+color: var(--espresso);
+white-space: nowrap;
+}
+
+.table-item-pill {
+background: var(--gold-light);
+border: 1px solid #e6d7b2;
+border-radius: 8px;
+padding: 6px 8px;
+margin-bottom: 6px;
+display: flex;
+gap: 8px;
+align-items: flex-start;
+}
+
+.table-item-pill:last-child {
+margin-bottom: 0;
+}
+
+.table-weight-totals {
+margin-top: 6px;
+padding-top: 6px;
+border-top: 1px dashed #d7c38f;
+font-size: 0.79rem;
+font-weight: 700;
+color: var(--gold-dark);
+}
+
+.thumb {
+width: 44px;
+height: 44px;
+object-fit: cover;
+border-radius: 6px;
+border: 1px solid var(--border);
+flex-shrink: 0;
+}
+
+.badge {
+display: inline-block;
+padding: 3px 8px;
+border-radius: 999px;
+font-size: 0.73rem;
+font-weight: 700;
+}
+
+.badge-yes {
+background: var(--success-bg);
+color: var(--success);
+}
+
+.badge-no {
+background: var(--warn-bg);
+color: var(--warn);
+}
+
+.badge-stage {
+background: var(--info-bg);
+color: var(--info);
+margin-bottom: 4px;
+}
+
+.badge-overdue {
+background: var(--danger-bg);
+color: var(--danger);
+margin-top: 4px;
+}
+
+.row-actions {
+display: flex;
+flex-direction: column;
+gap: 4px;
+}
+
+/* MODALS & LOGIN GATE */
+.modal-overlay {
+position: fixed;
+inset: 0;
+background: rgba(18, 15, 10, 0.65);
+display: none;
+align-items: center;
+justify-content: center;
+padding: 16px;
+z-index: 1000;
+}
+
+.modal-overlay.open {
+display: flex;
+}
+
+#loginGateOverlay {
+z-index: 2000;
+background: rgba(18, 15, 10, 0.82);
+}
+
+.modal-card {
+background: #fff;
+width: 100%;
+max-width: 780px;
+max-height: 90vh;
+overflow-y: auto;
+border-radius: 14px;
+padding: 24px;
+box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+}
+
+.auth-card {
+max-width: 420px;
+text-align: center;
+}
+
+.modal-toolbar {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 10px;
+flex-wrap: wrap;
+margin-bottom: 16px;
+padding-bottom: 12px;
+border-bottom: 1px solid var(--border);
+}
+
+.print-slip {
+border: 2px solid var(--gold);
+border-radius: 10px;
+padding: 20px;
+background: #fff;
+color: #111;
+}
+
+.slip-header {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+border-bottom: 2px solid var(--gold);
+padding-bottom: 12px;
+margin-bottom: 14px;
+gap: 12px;
+}
+
+.slip-brand-row {
+display: flex;
+align-items: center;
+gap: 12px;
+}
+
+.slip-logo {
+width: 58px;
+height: 58px;
+object-fit: contain;
+border-radius: 50%;
+border: 1.5px solid var(--gold);
+padding: 3px;
+background: #faf9f6;
+}
+
+.slip-title {
+font-size: 1.28rem;
+font-weight: 800;
+color: var(--gold-dark);
+letter-spacing: 0.5px;
+}
+
+.slip-meta {
+text-align: right;
+font-size: 0.84rem;
+}
+
+.slip-top-info {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 8px 18px;
+font-size: 0.89rem;
+margin-bottom: 14px;
+background: var(--gold-light);
+padding: 10px 12px;
+border-radius: 6px;
+border: 1px solid #eadcb8;
+}
+
+.slip-items-table {
+width: 100%;
+border-collapse: collapse;
+margin-bottom: 12px;
+font-size: 0.84rem;
+}
+
+.slip-items-table th,
+.slip-items-table td {
+border: 1px solid #ccc;
+padding: 7px 8px;
+vertical-align: middle;
+}
+
+.slip-items-table th {
+background: #f5efe0;
+color: #333;
+}
+
+.slip-items-table img {
+width: 54px;
+height: 54px;
+object-fit: cover;
+border-radius: 4px;
+border: 1px solid #ccc;
+}
+
+.slip-totals-bar {
+display: flex;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 10px;
+background: var(--gold-light);
+border: 1px solid #d7c38f;
+border-radius: 6px;
+padding: 9px 12px;
+margin-bottom: 14px;
+font-size: 0.86rem;
+font-weight: 700;
+}
+
+.slip-addresses {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 14px;
+border-top: 1px dashed #ccc;
+border-bottom: 1px dashed #ccc;
+padding: 12px 0;
+margin-bottom: 14px;
+font-size: 0.88rem;
+}
+
+.slip-footer {
+margin-top: 18px;
+padding-top: 12px;
+border-top: 1px solid #ddd;
+display: flex;
+justify-content: space-between;
+font-size: 0.82rem;
+color: #444;
+}
+
+/* TIMELINE LOG */
+.timeline-list {
+margin-top: 14px;
+border-left: 3px solid var(--gold);
+padding-left: 16px;
+display: flex;
+flex-direction: column;
+gap: 12px;
+}
+
+.timeline-item {
+background: #faf8f2;
+border: 1px solid #e7dcc1;
+border-radius: 8px;
+padding: 10px 12px;
+font-size: 0.86rem;
+}
+
+.timeline-time {
+font-size: 0.76rem;
+color: var(--muted);
+font-weight: 600;
+}
+
+@media print {
+body {
+background: #fff;
+padding: 0;
+}
+.container,
+#trackerModalOverlay,
+#passwordPromptOverlay,
+#setPasswordOverlay,
+#loginGateOverlay,
+.modal-toolbar {
+display: none !important;
+}
+#slipModalOverlay,
+#slipModalOverlay.open {
+position: static;
+display: block !important;
+background: none;
+padding: 0;
+}
+.modal-card {
+max-width: 100%;
+max-height: none;
+box-shadow: none;
+padding: 0;
+border-radius: 0;
+}
+.print-slip {
+border: 1.5px solid #000;
+padding: 16px;
+}
+}
+
+@media (max-width: 640px) {
+body {
+padding: 12px;
+}
+.card {
+padding: 16px;
+}
+.header-right {
+align-items: flex-start;
+}
+.slip-top-info,
+.slip-addresses {
+grid-template-columns: 1fr;
+}
+.slip-meta {
+text-align: left;
+}
+}
+</style>
+</head>
+<body class="locked">
+<div class="container">
+<!-- ZIBA GOLD & DIAMONDS HEADER WITH LOGO -->
+<header>
+<div class="brand-lockup">
+<div class="brand-logo-wrap">
+<img id="appLogoImg" alt="ZIBA Gold &amp; Diamonds Logo" />
+</div>
+<div>
+<div class="brand-title">ZIBA ORDER TAKING</div>
+<div class="brand-sub">ZIBA GOLD &amp; DIAMONDS</div>
+<div class="brand-desc">Premium Order Book, Live Stage Tracking, Weights, Balance &amp; Sharing</div>
+</div>
+</div>
+
+<div class="header-right">
+<div class="header-pill" id="orderCountBadge">Total Orders: 0</div>
+<div class="header-btns">
+<button type="button" class="btn-secondary btn-sm" id="openSetPasswordBtn">Set / Change Password</button>
+<button type="button" class="btn-secondary btn-sm" id="changeLogoBtn">Update Logo</button>
+<button type="button" class="btn-danger btn-sm" id="lockAppBtn">Lock App</button>
+<input type="file" id="logoUploadInput" accept="image/*" style="display: none;" />
+</div>
+</div>
+</header>
+
+<!-- LIVE ORDER BOOK KPI SUMMARY -->
+<div class="kpi-grid" aria-label="Order Book Summary">
+<div class="kpi-card">
+<div class="kpi-label">Active Orders</div>
+<div class="kpi-val" id="kpiTotalOrders">0</div>
+<div class="kpi-note" id="kpiStageBreakdown">0 Received • 0 Pending</div>
+</div>
+<div class="kpi-card">
+<div class="kpi-label">Due / Overdue Alert</div>
+<div class="kpi-val" id="kpiDueAlerts">0</div>
+<div class="kpi-note">Overdue or due within 2 days</div>
+</div>
+<div class="kpi-card">
+<div class="kpi-label">Total Net Weight</div>
+<div class="kpi-val" id="kpiTotalNetWt">0.000 g</div>
+<div class="kpi-note" id="kpiTotalGrossWt">Gross: 0.000 g</div>
+</div>
+<div class="kpi-card">
+<div class="kpi-label">Pending Balance</div>
+<div class="kpi-val" id="kpiPendingBalance">₹ 0.00</div>
+<div class="kpi-note" id="kpiTotalAdvance">Advance Collected: ₹ 0.00</div>
+</div>
+</div>
+
+<!-- ORDER ENTRY FORM -->
+<div class="card">
+<div class="section-title">
+<span>New / Edit Order Entry — ZIBA ORDER TAKING</span>
+</div>
+
+<form id="orderForm">
+<input type="hidden" id="editId" />
+
+<!-- ORDER HEADER DETAILS -->
+<div class="grid">
+<div>
+<label for="sno">Order S.No (Serial Number)*</label>
+<input type="text" id="sno" placeholder="e.g., ZB-001 or 101" required />
+</div>
+
+<div>
+<label for="staffName">Staff Name (Order Taken By)*</label>
+<input type="text" id="staffName" placeholder="Type staff member name" required />
+</div>
+
+<div>
+<label for="dueDate">Due Date</label>
+<input type="date" id="dueDate" />
+</div>
+
+<div>
+<label for="trackingStage">Order Tracking Stage*</label>
+<select id="trackingStage">
+<option value="Order Booked">Order Booked</option>
+<option value="Sent to Supplier">Sent to Supplier</option>
+<option value="In Making / Setting">In Making / Setting</option>
+<option value="Hallmark & QC">Hallmark &amp; QC</option>
+<option value="Order Received">Order Received</option>
+<option value="Delivered to Customer">Delivered to Customer</option>
+</select>
+</div>
+</div>
+
+<!-- MULTIPLE ITEMS SECTION -->
+<div class="sub-heading">
+<span>Order Items (Add 1 or more items with individual photos)</span>
+<button type="button" class="btn-add-item btn-sm" id="addItemBtn">+ Add Another Item</button>
+</div>
+
+<datalist id="purityOptions">
+<option value="24K (999)"></option>
+<option value="22K (916)"></option>
+<option value="18K (750)"></option>
+<option value="14K (585)"></option>
+</datalist>
+
+<div id="itemsContainer"></div>
+
+<!-- AUTO TOTAL WEIGHTS ACROSS ALL ITEMS -->
+<div class="summary-strip" aria-label="Total Weights Across All Items">
+<div class="summary-box">
+<div class="summary-label">Total Gross Weight</div>
+<div class="summary-value" id="totalGrossDisplay">0.000 g</div>
+</div>
+<div class="summary-box">
+<div class="summary-label">Total Net Weight</div>
+<div class="summary-value" id="totalNetDisplay">0.000 g</div>
+</div>
+<div class="summary-box">
+<div class="summary-label">Total Wt. Difference</div>
+<div class="summary-value" id="totalWtDiffDisplay">0.000 g</div>
+</div>
+</div>
+
+<!-- PAYMENT / TOTAL & BALANCE AMOUNT -->
+<div class="sub-heading">
+<span>Order Amount, Advance &amp; Balance</span>
+</div>
+
+<div class="grid">
+<div>
+<label for="totalAmount">Total Order Amount (₹)</label>
+<input type="number" step="0.01" min="0" id="totalAmount" placeholder="e.g., 125000" />
+</div>
+
+<div>
+<label for="advanceAmount">Advance Amount Paid (₹)</label>
+<input type="number" step="0.01" min="0" id="advanceAmount" placeholder="e.g., 35000" />
+</div>
+
+<div>
+<label for="paymentStatus">Payment Status</label>
+<select id="paymentStatus">
+<option value="Unpaid">Unpaid</option>
+<option value="Partial Advance">Partial Advance</option>
+<option value="Paid in Full">Paid in Full</option>
+</select>
+</div>
+</div>
+
+<div class="summary-strip" aria-label="Order Payment Summary">
+<div class="summary-box">
+<div class="summary-label">Total Order Amount</div>
+<div class="summary-value" id="totalAmountDisplay">₹ 0.00</div>
+</div>
+<div class="summary-box">
+<div class="summary-label">Advance Paid</div>
+<div class="summary-value" id="advanceAmountDisplay">₹ 0.00</div>
+</div>
+<div class="summary-box">
+<div class="summary-label">Balance Amount</div>
+<div class="summary-value" id="balanceAmountDisplay">₹ 0.00</div>
+</div>
+</div>
+
+<!-- CUSTOMER & SUPPLIER DETAILS -->
+<div class="sub-heading">
+<span>Customer &amp; Supplier Details</span>
+</div>
+
+<div class="grid">
+<div>
+<label for="customerName">Customer Name*</label>
+<input type="text" id="customerName" placeholder="Type customer name" required />
+</div>
+
+<div>
+<label for="phone">Customer Phone Number*</label>
+<input type="tel" id="phone" placeholder="e.g., +91 98765 43210" required />
+</div>
+
+<div>
+<label for="supplierName">Supplier Name*</label>
+<input type="text" id="supplierName" placeholder="Type supplier / karigar name" required />
+</div>
+
+<div class="full-width">
+<label for="customerAddress">Customer Address</label>
+<textarea id="customerAddress" placeholder="Type customer full address"></textarea>
+</div>
+
+<div class="full-width">
+<label for="supplierAddress">Supplier Address</label>
+<textarea id="supplierAddress" placeholder="Type supplier full address"></textarea>
+</div>
+
+<div class="full-width">
+<label for="notes">Additional Order Notes (Optional — hallmark, stone/diamond details, remarks)</label>
+<input type="text" id="notes" placeholder="e.g., BIS 916 hallmark, VVS diamond setting instructions" />
+</div>
+</div>
+
+<!-- LIVE STAGE STEPPER & ORDER RECEIVED OPTION AT THE END -->
+<div class="tracker-box">
+<div style="font-size: 0.85rem; font-weight: 700; color: var(--gold-dark);">
+Order Progress Pipeline
+</div>
+<div class="stage-stepper" id="formStageStepper"></div>
+</div>
+
+<div class="received-box">
+<div class="received-toggle-left">
+<input type="checkbox" id="orderReceived" />
+<label for="orderReceived">Order is Received</label>
+</div>
+<span style="font-size: 0.8rem; color: var(--muted);">
+Checking this also updates the stage to <strong>Order Received</strong> (unless already Delivered).
+</span>
+</div>
+
+<!-- SAVE + PRINT + SEPARATE SHARE OPTIONS -->
+<div class="actions">
+<button type="submit" class="btn-primary" id="saveOrderBtn">Save Order</button>
+<button type="button" class="btn-print" id="previewSlipBtn">Print Slip View</button>
+<button type="button" class="btn-secondary" id="resetFormBtn">Clear Form</button>
+</div>
+
+<div class="share-group-box">
+<div class="share-group-title">Supplier Share (Hides Advance, Total/Balance &amp; Customer Details)</div>
+<div class="actions" style="margin-bottom: 10px;">
+<button type="button" class="btn-supplier-pdf" id="shareSupplierPdfBtn">Supplier Share — PDF</button>
+<button type="button" class="btn-supplier-txt" id="shareSupplierTxtBtn">Supplier Share — Text (.txt)</button>
+</div>
+
+<div class="share-group-title">Customer / Full Share (Includes Advance, Balance &amp; Customer Details)</div>
+<div class="actions">
+<button type="button" class="btn-share-pdf" id="sharePdfBtn">Full / Customer Share — PDF</button>
+<button type="button" class="btn-share-txt" id="shareTxtBtn">Full / Customer Share — Text (.txt)</button>
+</div>
+</div>
+
+<div class="status-msg" id="statusMsg"></div>
+</form>
+</div>
+
+<!-- SAVED ORDERS LIST -->
+<div class="card">
+<div class="toolbar">
+<div class="toolbar-left">
+<div class="section-title" style="margin: 0; border: none; padding: 0;">ZIBA Order Register</div>
+<div class="filter-group" role="group" aria-label="Filter orders by status">
+<button type="button" class="filter-btn active" data-filter="all">All (0)</button>
+<button type="button" class="filter-btn" data-filter="received">Received (0)</button>
+<button type="button" class="filter-btn" data-filter="pending">Pending (0)</button>
+<button type="button" class="filter-btn" data-filter="in_progress">In Making / QC (0)</button>
+<button type="button" class="filter-btn" data-filter="delivered">Delivered (0)</button>
+</div>
+</div>
+
+<div class="toolbar-right">
+<input type="search" id="searchInput" placeholder="Search S.No, Staff, Item, Stage..." />
+<button type="button" class="btn-backup btn-sm" id="exportJsonBtn">Backup JSON</button>
+<button type="button" class="btn-secondary btn-sm" id="importJsonBtn">Restore JSON</button>
+<input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;" />
+</div>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>S.No &amp; Staff</th>
+<th>Items &amp; Total Weights</th>
+<th>Amount &amp; Due Date</th>
+<th>Customer</th>
+<th>Supplier</th>
+<th>Tracking &amp; Received</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="ordersBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- APP LOGIN GATE MODAL -->
+<div class="modal-overlay open" id="loginGateOverlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+<div class="modal-card auth-card">
+<div style="display: flex; justify-content: center; margin-bottom: 10px;">
+<img id="loginLogoImg" alt="ZIBA Logo" class="slip-logo" style="width: 68px; height: 68px;" />
+</div>
+<div class="brand-title" style="font-size: 1.3rem;" id="loginTitle">ZIBA ORDER TAKING</div>
+<div class="brand-sub" style="color: var(--gold-dark); margin-bottom: 12px;">ZIBA GOLD &amp; DIAMONDS</div>
+<p style="font-size: 0.86rem; color: var(--muted); margin-bottom: 14px;">
+Enter your app login password to open the order book (default: <strong>1234</strong>).
+</p>
+<form id="loginGateForm">
+<div style="margin-bottom: 10px; text-align: left;">
+<label for="loginPasswordInput">Login Password</label>
+<input type="password" id="loginPasswordInput" placeholder="Enter password" required />
+</div>
+<div id="loginErrorMsg" style="color: var(--danger); font-size: 0.82rem; font-weight: 700; min-height: 18px; margin-bottom: 8px;"></div>
+<button type="submit" class="btn-primary" style="width: 100%;">Unlock ZIBA Order Book</button>
+</form>
+</div>
+</div>
+
+<!-- PASSWORD VERIFICATION MODAL FOR SAVE / EDIT -->
+<div class="modal-overlay" id="passwordPromptOverlay" role="dialog" aria-modal="true" aria-labelledby="pwPromptTitle">
+<div class="modal-card auth-card">
+<div class="section-title" id="pwPromptTitle">Password Required</div>
+<p id="pwPromptDesc" style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
+Enter your password to continue.
+</p>
+<form id="passwordPromptForm">
+<div style="margin-bottom: 10px; text-align: left;">
+<label for="verifyPasswordInput">Password</label>
+<input type="password" id="verifyPasswordInput" placeholder="Enter password" required />
+</div>
+<div id="verifyErrorMsg" style="color: var(--danger); font-size: 0.82rem; font-weight: 700; min-height: 18px; margin-bottom: 8px;"></div>
+<div style="display: flex; gap: 8px; justify-content: flex-end;">
+<button type="button" class="btn-secondary btn-sm" id="cancelPwPromptBtn">Cancel</button>
+<button type="submit" class="btn-primary btn-sm">Confirm</button>
+</div>
+</form>
+</div>
+</div>
+
+<!-- SET / CHANGE PASSWORD MODAL -->
+<div class="modal-overlay" id="setPasswordOverlay" role="dialog" aria-modal="true" aria-labelledby="setPwTitle">
+<div class="modal-card auth-card">
+<div class="section-title" id="setPwTitle">Set / Change App Password</div>
+<form id="setPasswordForm">
+<div style="margin-bottom: 10px; text-align: left;">
+<label for="currentPwInput">Current Password</label>
+<input type="password" id="currentPwInput" placeholder="Enter current password" required />
+</div>
+<div style="margin-bottom: 10px; text-align: left;">
+<label for="newPwInput">New Password (min 4 characters)</label>
+<input type="password" id="newPwInput" placeholder="Enter new password" minlength="4" required />
+</div>
+<div style="margin-bottom: 10px; text-align: left;">
+<label for="confirmNewPwInput">Confirm New Password</label>
+<input type="password" id="confirmNewPwInput" placeholder="Re-enter new password" minlength="4" required />
+</div>
+<div id="setPwErrorMsg" style="color: var(--danger); font-size: 0.82rem; font-weight: 700; min-height: 18px; margin-bottom: 8px;"></div>
+<div style="display: flex; gap: 8px; justify-content: flex-end;">
+<button type="button" class="btn-secondary btn-sm" id="cancelSetPwBtn">Cancel</button>
+<button type="submit" class="btn-primary btn-sm">Save Password</button>
+</div>
+</form>
+</div>
+</div>
+
+<!-- CLEAN PRINT SLIP VIEW MODAL -->
+<div class="modal-overlay" id="slipModalOverlay" role="dialog" aria-modal="true" aria-labelledby="slipModalTitle">
+<div class="modal-card">
+<div class="modal-toolbar">
+<strong id="slipModalTitle">ZIBA GOLD &amp; DIAMONDS — Print Slip Preview</strong>
+<div style="display: flex; gap: 8px;">
+<button type="button" class="btn-print btn-sm" id="doPrintBtn">Print Slip</button>
+<button type="button" class="btn-secondary btn-sm" id="closeSlipBtn">Close</button>
+</div>
+</div>
+<div class="print-slip" id="printSlipContent"></div>
+</div>
+</div>
+
+<!-- FULL ORDER TRACKING & HISTORY MODAL -->
+<div class="modal-overlay" id="trackerModalOverlay" role="dialog" aria-modal="true" aria-labelledby="trackerModalTitle">
+<div class="modal-card">
+<div class="modal-toolbar">
+<strong id="trackerModalTitle">Order Tracking &amp; History</strong>
+<button type="button" class="btn-secondary btn-sm" id="closeTrackerBtn">Close</button>
+</div>
+<div id="trackerModalBody"></div>
+</div>
+</div>
+
+<script>
+const STORAGE_KEY = "ziba_gold_orders_v2";
+const LOGO_STORAGE_KEY = "ziba_gold_logo_v1";
+const PW_STORAGE_KEY = "ziba_gold_app_password_v1";
+const DEFAULT_PASSWORD = "1234";
+
+const TRACKING_STAGES = [
+"Order Booked",
+"Sent to Supplier",
+"In Making / Setting",
+"Hallmark & QC",
+"Order Received",
+"Delivered to Customer"
+];
+
+// Embedded ZIBA circular monogram logo so it renders immediately offline or online[span_1](start_span)[span_1](end_span)
+const DEFAULT_ZIBA_LOGO =
+"data:image/svg+xml;charset=UTF-8," +
+encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs>
+<linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#dfb24c"/>
+<stop offset="50%" stop-color="#b88823"/>
+<stop offset="100%" stop-color="#8c6311"/>
+</linearGradient>
+</defs>
+<circle cx="120" cy="120" r="102" fill="none" stroke="url(#goldGrad)" stroke-width="8"/>
+<path d="M74 74 H144 L86 154 H164 V124" fill="none" stroke="url(#goldGrad)" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M76 74 H92 V90" fill="none" stroke="url(#goldGrad)" stroke-width="8"/>
+<line x1="146" y1="18" x2="94" y2="222" stroke="#f9f8f6" stroke-width="10"/>
+<line x1="146" y1="18" x2="94" y2="222" stroke="url(#goldGrad)" stroke-width="5"/>
+</svg>
+`);
+
+let currentLogoDataUrl = localStorage.getItem(LOGO_STORAGE_KEY) || DEFAULT_ZIBA_LOGO;
+let orders = loadOrders();
+let activeStatusFilter = "all";
+let pendingPasswordCallback = null;
+
+const els = {
+appLogoImg: document.getElementById("appLogoImg"),
+loginLogoImg: document.getElementById("loginLogoImg"),
+changeLogoBtn: document.getElementById("changeLogoBtn"),
+logoUploadInput: document.getElementById("logoUploadInput"),
+openSetPasswordBtn: document.getElementById("openSetPasswordBtn"),
+lockAppBtn: document.getElementById("lockAppBtn"),
+loginGateOverlay: document.getElementById("loginGateOverlay"),
+loginGateForm: document.getElementById("loginGateForm"),
+loginPasswordInput: document.getElementById("loginPasswordInput"),
+loginErrorMsg: document.getElementById("loginErrorMsg"),
+passwordPromptOverlay: document.getElementById("passwordPromptOverlay"),
+pwPromptTitle: document.getElementById("pwPromptTitle"),
+pwPromptDesc: document.getElementById("pwPromptDesc"),
+passwordPromptForm: document.getElementById("passwordPromptForm"),
+verifyPasswordInput: document.getElementById("verifyPasswordInput"),
+verifyErrorMsg: document.getElementById("verifyErrorMsg"),
+cancelPwPromptBtn: document.getElementById("cancelPwPromptBtn"),
+setPasswordOverlay: document.getElementById("setPasswordOverlay"),
+setPasswordForm: document.getElementById("setPasswordForm"),
+currentPwInput: document.getElementById("currentPwInput"),
+newPwInput: document.getElementById("newPwInput"),
+confirmNewPwInput: document.getElementById("confirmNewPwInput"),
+setPwErrorMsg: document.getElementById("setPwErrorMsg"),
+cancelSetPwBtn: document.getElementById("cancelSetPwBtn"),
+kpiTotalOrders: document.getElementById("kpiTotalOrders"),
+kpiStageBreakdown: document.getElementById("kpiStageBreakdown"),
+kpiDueAlerts: document.getElementById("kpiDueAlerts"),
+kpiTotalNetWt: document.getElementById("kpiTotalNetWt"),
+kpiTotalGrossWt: document.getElementById("kpiTotalGrossWt"),
+kpiPendingBalance: document.getElementById("kpiPendingBalance"),
+kpiTotalAdvance: document.getElementById("kpiTotalAdvance"),
+form: document.getElementById("orderForm"),
+editId: document.getElementById("editId"),
+sno: document.getElementById("sno"),
+staffName: document.getElementById("staffName"),
+dueDate: document.getElementById("dueDate"),
+trackingStage: document.getElementById("trackingStage"),
+formStageStepper: document.getElementById("formStageStepper"),
+totalAmount: document.getElementById("totalAmount"),
+advanceAmount: document.getElementById("advanceAmount"),
+paymentStatus: document.getElementById("paymentStatus"),
+itemsContainer: document.getElementById("itemsContainer"),
+addItemBtn: document.getElementById("addItemBtn"),
+totalGrossDisplay: document.getElementById("totalGrossDisplay"),
+totalNetDisplay: document.getElementById("totalNetDisplay"),
+totalWtDiffDisplay: document.getElementById("totalWtDiffDisplay"),
+totalAmountDisplay: document.getElementById("totalAmountDisplay"),
+advanceAmountDisplay: document.getElementById("advanceAmountDisplay"),
+balanceAmountDisplay: document.getElementById("balanceAmountDisplay"),
+phone: document.getElementById("phone"),
+customerName: document.getElementById("customerName"),
+supplierName: document.getElementById("supplierName"),
+customerAddress: document.getElementById("customerAddress"),
+supplierAddress: document.getElementById("supplierAddress"),
+notes: document.getElementById("notes"),
+orderReceived: document.getElementById("orderReceived"),
+saveOrderBtn: document.getElementById("saveOrderBtn"),
+previewSlipBtn: document.getElementById("previewSlipBtn"),
+shareSupplierPdfBtn: document.getElementById("shareSupplierPdfBtn"),
+shareSupplierTxtBtn: document.getElementById("shareSupplierTxtBtn"),
+sharePdfBtn: document.getElementById("sharePdfBtn"),
+shareTxtBtn: document.getElementById("shareTxtBtn"),
+resetFormBtn: document.getElementById("resetFormBtn"),
+statusMsg: document.getElementById("statusMsg"),
+ordersBody: document.getElementById("ordersBody"),
+searchInput: document.getElementById("searchInput"),
+orderCountBadge: document.getElementById("orderCountBadge"),
+filterBtns: Array.from(document.querySelectorAll(".filter-btn")),
+exportJsonBtn: document.getElementById("exportJsonBtn"),
+importJsonBtn: document.getElementById("importJsonBtn"),
+importJsonInput: document.getElementById("importJsonInput"),
+slipModalOverlay: document.getElementById("slipModalOverlay"),
+printSlipContent: document.getElementById("printSlipContent"),
+doPrintBtn: document.getElementById("doPrintBtn"),
+closeSlipBtn: document.getElementById("closeSlipBtn"),
+trackerModalOverlay: document.getElementById("trackerModalOverlay"),
+trackerModalTitle: document.getElementById("trackerModalTitle"),
+trackerModalBody: document.getElementById("trackerModalBody"),
+closeTrackerBtn: document.getElementById("closeTrackerBtn")
+};
+
+// PASSWORD MANAGEMENT
+function getStoredPassword() {
+return localStorage.getItem(PW_STORAGE_KEY) || DEFAULT_PASSWORD;
+}
+
+function setStoredPassword(newPw) {
+localStorage.setItem(PW_STORAGE_KEY, newPw);
+}
+
+function requestPassword(title, description, onSuccess) {
+pendingPasswordCallback = onSuccess;
+els.pwPromptTitle.textContent = title;
+els.pwPromptDesc.textContent = description;
+els.verifyPasswordInput.value = "";
+els.verifyErrorMsg.textContent = "";
+els.passwordPromptOverlay.classList.add("open");
+setTimeout(() => els.verifyPasswordInput.focus(), 50);
+}
+
+els.passwordPromptForm.addEventListener("submit", (e) => {
+e.preventDefault();
+const entered = els.verifyPasswordInput.value;
+if (entered !== getStoredPassword()) {
+els.verifyErrorMsg.textContent = "Incorrect password. Please try again.";
+return;
+}
+const cb = pendingPasswordCallback;
+pendingPasswordCallback = null;
+els.passwordPromptOverlay.classList.remove("open");
+els.verifyErrorMsg.textContent = "";
+if (typeof cb === "function") cb();
+});
+
+els.cancelPwPromptBtn.addEventListener("click", () => {
+pendingPasswordCallback = null;
+els.passwordPromptOverlay.classList.remove("open");
+els.verifyErrorMsg.textContent = "";
+});
+
+els.loginGateForm.addEventListener("submit", (e) => {
+e.preventDefault();
+if (els.loginPasswordInput.value !== getStoredPassword()) {
+els.loginErrorMsg.textContent = "Incorrect login password.";
+return;
+}
+els.loginErrorMsg.textContent = "";
+els.loginPasswordInput.value = "";
+els.loginGateOverlay.classList.remove("open");
+document.body.classList.remove("locked");
+});
+
+els.lockAppBtn.addEventListener("click", () => {
+document.body.classList.add("locked");
+els.loginPasswordInput.value = "";
+els.loginErrorMsg.textContent = "";
+els.loginGateOverlay.classList.add("open");
+setTimeout(() => els.loginPasswordInput.focus(), 50);
+});
+
+els.openSetPasswordBtn.addEventListener("click", () => {
+els.currentPwInput.value = "";
+els.newPwInput.value = "";
+els.confirmNewPwInput.value = "";
+els.setPwErrorMsg.textContent = "";
+els.setPasswordOverlay.classList.add("open");
+setTimeout(() => els.currentPwInput.focus(), 50);
+});
+
+els.cancelSetPwBtn.addEventListener("click", () => {
+els.setPasswordOverlay.classList.remove("open");
+});
+
+els.setPasswordForm.addEventListener("submit", (e) => {
+e.preventDefault();
+if (els.currentPwInput.value !== getStoredPassword()) {
+els.setPwErrorMsg.textContent = "Current password is incorrect.";
+return;
+}
+if (els.newPwInput.value.length < 4) {
+els.setPwErrorMsg.textContent = "New password must be at least 4 characters.";
+return;
+}
+if (els.newPwInput.value !== els.confirmNewPwInput.value) {
+els.setPwErrorMsg.textContent = "New password and confirmation do not match.";
+return;
+}
+setStoredPassword(els.newPwInput.value);
+els.setPasswordOverlay.classList.remove("open");
+showStatus("App password updated successfully.");
+});
+
+function applyLogo() {
+els.appLogoImg.src = currentLogoDataUrl;
+els.loginLogoImg.src = currentLogoDataUrl;
+}
+
+els.changeLogoBtn.addEventListener("click", () => {
+els.logoUploadInput.value = "";
+els.logoUploadInput.click();
+});
+
+els.logoUploadInput.addEventListener("change", (e) => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = (ev) => {
+const img = new Image();
+img.onload = () => {
+const canvas = document.createElement("canvas");
+const size = 240;
+canvas.width = size;
+canvas.height = size;
+const ctx = canvas.getContext("2d");
+ctx.drawImage(img, 0, 0, size, size);
+currentLogoDataUrl = canvas.toDataURL("image/png");
+try {
+localStorage.setItem(LOGO_STORAGE_KEY, currentLogoDataUrl);
+} catch {}
+applyLogo();
+showStatus("ZIBA logo updated.");
+};
+img.src = ev.target.result;
+};
+reader.readAsDataURL(file);
+});
+
+function normalizeOrder(o) {
+const received = Boolean(o.orderReceived) || o.trackingStage === "Order Received" || o.trackingStage === "Delivered to Customer";
+const stage = TRACKING_STAGES.includes(o.trackingStage)
+? o.trackingStage
+: received
+? "Order Received"
+: "Order Booked";
+
+const items =
+Array.isArray(o.items) && o.items.length > 0
+? o.items
+: [
+{
+item: o.item || "",
+purity: o.purity || "",
+size: o.size || "",
+qty: o.qty || "",
+grossWeight: o.grossWeight ?? "",
+netWeight: o.netWeight ?? "",
+photo: o.photo || ""
+}
+];
+
+return {
+...o,
+staffName: o.staffName || "",
+trackingStage: stage,
+orderReceived: received,
+totalAmount: o.totalAmount ?? "",
+advanceAmount: o.advanceAmount ?? "",
+paymentStatus: o.paymentStatus || (Number(o.advanceAmount || 0) > 0 ? "Partial Advance" : "Unpaid"),
+history: Array.isArray(o.history) && o.history.length > 0
+? o.history
+: [{ time: o.updatedAt || new Date().toLocaleString(), stage, note: "Order recorded in ZIBA Order Book" }],
+items
+};
+}
+
+function loadOrders() {
+try {
+const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+return raw.map(normalizeOrder);
+} catch {
+return [];
+}
+}
+
+function saveOrders() {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+updateCountsAndKpis();
+}
+
+function getDueAlertState(order) {
+if (!order.dueDate) return { label: "", type: "" };
+if (order.trackingStage === "Delivered to Customer") return { label: "", type: "" };
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+const due = new Date(order.dueDate + "T00:00:00");
+if (isNaN(due.getTime())) return { label: "", type: "" };
+const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+if (diffDays < 0) return { label: `Overdue (${Math.abs(diffDays)}d)`, type: "overdue" };
+if (diffDays <= 2) return { label: diffDays === 0 ? "Due Today" : `Due in ${diffDays}d`, type: "soon" };
+return { label: "", type: "" };
+}
+
+function updateCountsAndKpis() {
+const normalizedAll = orders.map(normalizeOrder);
+const total = normalizedAll.length;
+const receivedCount = normalizedAll.filter((o) => o.orderReceived).length;
+const pendingCount = normalizedAll.filter((o) => !o.orderReceived && o.trackingStage !== "Delivered to Customer").length;
+const inProgressCount = normalizedAll.filter((o) =>
+["Sent to Supplier", "In Making / Setting", "Hallmark & QC"].includes(o.trackingStage)
+).length;
+const deliveredCount = normalizedAll.filter((o) => o.trackingStage === "Delivered to Customer").length;
+
+let dueAlertCount = 0;
+let bookNetWt = 0;
+let bookGrossWt = 0;
+let bookPendingBal = 0;
+let bookAdvance = 0;
+
+normalizedAll.forEach((o) => {
+const alert = getDueAlertState(o);
+if (alert.type) dueAlertCount += 1;
+const t = computeOrderTotals(o);
+bookNetWt += t.totalNet;
+bookGrossWt += t.totalGross;
+if (o.trackingStage !== "Delivered to Customer") {
+bookPendingBal += Math.max(0, t.balanceAmtNum);
+}
+bookAdvance += t.advAmtNum;
+});
+
+els.orderCountBadge.textContent = `Total Orders: ${total}`;
+els.kpiTotalOrders.textContent = String(total);
+els.kpiStageBreakdown.textContent = `${receivedCount} Received • ${pendingCount} Pending`;
+els.kpiDueAlerts.textContent = String(dueAlertCount);
+els.kpiTotalNetWt.textContent = `${bookNetWt.toFixed(3)} g`;
+els.kpiTotalGrossWt.textContent = `Gross: ${bookGrossWt.toFixed(3)} g`;
+els.kpiPendingBalance.textContent = formatCurrency(bookPendingBal);
+els.kpiTotalAdvance.textContent = `Advance Collected: ${formatCurrency(bookAdvance)}`;
+
+els.filterBtns.forEach((btn) => {
+const type = btn.dataset.filter;
+if (type === "all") btn.textContent = `All (${total})`;
+if (type === "received") btn.textContent = `Received (${receivedCount})`;
+if (type === "pending") btn.textContent = `Pending (${pendingCount})`;
+if (type === "in_progress") btn.textContent = `In Making / QC (${inProgressCount})`;
+if (type === "delivered") btn.textContent = `Delivered (${deliveredCount})`;
+btn.classList.toggle("active", type === activeStatusFilter);
+});
+}
+
+function showStatus(msg, isError = false) {
+els.statusMsg.style.color = isError ? "var(--danger)" : "var(--success)";
+els.statusMsg.textContent = msg;
+}
+
+function formatGrams(val) {
+if (val === "" || val === null || val === undefined || isNaN(Number(val))) return "-";
+return `${Number(val).toFixed(3)} g`;
+}
+
+function computeOrderTotals(rawOrder) {
+const order = normalizeOrder(rawOrder);
+let totalGross = 0;
+let totalNet = 0;
+
+order.items.forEach((it) => {
+if (it.grossWeight !== "" && it.grossWeight !== null && it.grossWeight !== undefined && !isNaN(Number(it.grossWeight))) {
+totalGross += Number(it.grossWeight);
+}
+if (it.netWeight !== "" && it.netWeight !== null && it.netWeight !== undefined && !isNaN(Number(it.netWeight))) {
+totalNet += Number(it.netWeight);
+}
+});
+
+const totalDiff = totalGross - totalNet;
+const totalAmtNum = order.totalAmount !== "" && order.totalAmount !== null && !isNaN(Number(order.totalAmount)) ? Number(order.totalAmount) : 0;
+const advAmtNum = order.advanceAmount !== "" && order.advanceAmount !== null && !isNaN(Number(order.advanceAmount)) ? Number(order.advanceAmount) : 0;
+const balanceAmtNum = totalAmtNum - advAmtNum;
+
+return { totalGross, totalNet, totalDiff, totalAmtNum, advAmtNum, balanceAmtNum };
+}
+
+function formatCurrency(val) {
+return `₹ ${Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function formatCurrencyAscii(val) {
+return `Rs. ${Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function escapeHtml(str) {
+return String(str || "")
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;");
+}
+
+function renderFormStageStepper() {
+const activeStage = els.trackingStage.value;
+const activeIdx = TRACKING_STAGES.indexOf(activeStage);
+
+els.formStageStepper.innerHTML = TRACKING_STAGES.map((st, i) => {
+let cls = "stage-chip";
+let prefix = `${i + 1}.`;
+if (i < activeIdx) {
+cls += " done";
+prefix = "✓";
+} else if (i === activeIdx) {
+cls += " current";
+prefix = "●";
+}
+return `<div class="${cls}"><span>${prefix}</span><span>${escapeHtml(st)}</span></div>`;
+}).join("");
+}
+
+els.trackingStage.addEventListener("change", () => {
+const st = els.trackingStage.value;
+if (st === "Order Received" || st === "Delivered to Customer") {
+els.orderReceived.checked = true;
+}
+renderFormStageStepper();
+});
+
+els.orderReceived.addEventListener("change", () => {
+if (els.orderReceived.checked) {
+if (els.trackingStage.value !== "Delivered to Customer") {
+els.trackingStage.value = "Order Received";
+}
+} else if (els.trackingStage.value === "Order Received") {
+els.trackingStage.value = "Hallmark & QC";
+}
+renderFormStageStepper();
+});
+
+function syncPaymentStatusSuggestion() {
+const total = Number(els.totalAmount.value || 0);
+const adv = Number(els.advanceAmount.value || 0);
+if (total > 0 && adv >= total) {
+els.paymentStatus.value = "Paid in Full";
+} else if (adv > 0) {
+els.paymentStatus.value = "Partial Advance";
+} else {
+els.paymentStatus.value = "Unpaid";
+}
+}
+
+function updateFormSummaries() {
+const current = getFormData();
+const t = computeOrderTotals(current);
+
+els.totalGrossDisplay.textContent = `${t.totalGross.toFixed(3)} g`;
+els.totalNetDisplay.textContent = `${t.totalNet.toFixed(3)} g`;
+els.totalWtDiffDisplay.textContent = `${t.totalDiff.toFixed(3)} g`;
+
+els.totalAmountDisplay.textContent = formatCurrency(t.totalAmtNum);
+els.advanceAmountDisplay.textContent = formatCurrency(t.advAmtNum);
+els.balanceAmountDisplay.textContent = formatCurrency(t.balanceAmtNum);
+
+els.balanceAmountDisplay.classList.remove("balance-due", "balance-clear");
+if (t.balanceAmtNum > 0.009) {
+els.balanceAmountDisplay.classList.add("balance-due");
+} else {
+els.balanceAmountDisplay.classList.add("balance-clear");
+}
+}
+
+els.totalAmount.addEventListener("input", () => {
+syncPaymentStatusSuggestion();
+updateFormSummaries();
+});
+
+els.advanceAmount.addEventListener("input", () => {
+syncPaymentStatusSuggestion();
+updateFormSummaries();
+});
+
+// DYNAMIC MULTI-ITEM ROWS
+function refreshItemHeaders() {
+const blocks = Array.from(els.itemsContainer.querySelectorAll(".item-block"));
+blocks.forEach((block, idx) => {
+const titleEl = block.querySelector(".item-block-title");
+if (titleEl) titleEl.textContent = `Item #${idx + 1}`;
+const removeBtn = block.querySelector(".remove-item-btn");
+if (removeBtn) {
+removeBtn.style.display = blocks.length > 1 ? "inline-block" : "none";
+}
+});
+updateFormSummaries();
+}
+
+function createItemBlock(itemData = {}) {
+const block = document.createElement("div");
+block.className = "item-block";
+block.dataset.photo = itemData.photo || "";
+
+block.innerHTML = `
+<div class="item-block-header">
+<span class="item-block-title">Item</span>
+<button type="button" class="btn-danger btn-sm remove-item-btn">Remove Item</button>
+</div>
+
+<div class="grid">
+<div>
+<label>Item Name*</label>
+<input type="text" class="f-item" placeholder="e.g., Gold Chain, Bangle, Ring" value="${escapeHtml(itemData.item || "")}" required />
+</div>
+
+<div>
+<label>Gold Purity (e.g., 22K / 24K)*</label>
+<input type="text" class="f-purity" list="purityOptions" placeholder="e.g., 22K (916)" value="${escapeHtml(itemData.purity || "")}" required />
+</div>
+
+<div>
+<label>Size</label>
+<input type="text" class="f-size" placeholder="e.g., 2.4, 18 inch, Ring 14" value="${escapeHtml(itemData.size || "")}" />
+</div>
+
+<div>
+<label>Qty (Quantity)*</label>
+<input type="text" class="f-qty" placeholder="e.g., 1 pc or 2 pcs" value="${escapeHtml(itemData.qty || "")}" required />
+</div>
+
+<div>
+<label>Gross Weight (grams)</label>
+<input type="number" step="0.001" min="0" class="f-gross" placeholder="e.g., 15.250" value="${escapeHtml(itemData.grossWeight ?? "")}" />
+</div>
+
+<div>
+<label>Net Weight (grams)</label>
+<input type="number" step="0.001" min="0" class="f-net" placeholder="e.g., 14.500" value="${escapeHtml(itemData.netWeight ?? "")}" />
+<div class="weight-diff-hint f-diff">Difference (Gross - Net): —</div>
+</div>
+
+<div class="full-width">
+<label>Item Photo (Upload or Take Photo for this item)</label>
+<div class="photo-box">
+<img class="photo-preview f-preview" alt="Item preview" />
+<div>
+<input type="file" class="f-photo-input" accept="image/*" capture="environment" />
+<div style="margin-top: 5px; font-size: 0.78rem; color: var(--muted);">
+Each item can have its own photo.
+</div>
+<button type="button" class="btn-secondary btn-sm f-clear-photo" style="margin-top: 6px;">
+Remove Photo
+</button>
+</div>
+</div>
+</div>
+</div>
+`;
+
+const grossInput = block.querySelector(".f-gross");
+const netInput = block.querySelector(".f-net");
+const diffEl = block.querySelector(".f-diff");
+const photoInput = block.querySelector(".f-photo-input");
+const previewImg = block.querySelector(".f-preview");
+const clearPhotoBtn = block.querySelector(".f-clear-photo");
+const removeItemBtn = block.querySelector(".remove-item-btn");
+
+function updateBlockDiff() {
+const g = grossInput.value;
+const n = netInput.value;
+if (g !== "" && n !== "" && !isNaN(Number(g)) && !isNaN(Number(n))) {
+diffEl.textContent = `Difference (Gross - Net): ${(Number(g) - Number(n)).toFixed(3)} g`;
+} else {
+diffEl.textContent = "Difference (Gross - Net): —";
+}
+updateFormSummaries();
+}
+
+grossInput.addEventListener("input", updateBlockDiff);
+netInput.addEventListener("input", updateBlockDiff);
+updateBlockDiff();
+
+if (itemData.photo) {
+previewImg.src = itemData.photo;
+previewImg.style.display = "block";
+}
+
+photoInput.addEventListener("change", (e) => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = (event) => {
+const img = new Image();
+img.onload = () => {
+const canvas = document.createElement("canvas");
+const maxDim = 560;
+let { width, height } = img;
+if (width > height && width > maxDim) {
+height = Math.round((height * maxDim) / width);
+width = maxDim;
+} else if (height > maxDim) {
+width = Math.round((width * maxDim) / height);
+height = maxDim;
+}
+canvas.width = width;
+canvas.height = height;
+const ctx = canvas.getContext("2d");
+ctx.drawImage(img, 0, 0, width, height);
+const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+block.dataset.photo = dataUrl;
+previewImg.src = dataUrl;
+previewImg.style.display = "block";
+};
+img.src = event.target.result;
+};
+reader.readAsDataURL(file);
+});
+
+clearPhotoBtn.addEventListener("click", () => {
+block.dataset.photo = "";
+photoInput.value = "";
+previewImg.src = "";
+previewImg.style.display = "none";
+});
+
+removeItemBtn.addEventListener("click", () => {
+block.remove();
+refreshItemHeaders();
+});
+
+els.itemsContainer.appendChild(block);
+refreshItemHeaders();
+}
+
+els.addItemBtn.addEventListener("click", () => createItemBlock());
+
+function collectItemsFromForm() {
+const blocks = Array.from(els.itemsContainer.querySelectorAll(".item-block"));
+return blocks.map((block) => ({
+item: block.querySelector(".f-item").value.trim(),
+purity: block.querySelector(".f-purity").value.trim(),
+size: block.querySelector(".f-size").value.trim(),
+qty: block.querySelector(".f-qty").value.trim(),
+grossWeight: block.querySelector(".f-gross").value,
+netWeight: block.querySelector(".f-net").value,
+photo: block.dataset.photo || ""
+}));
+}
+
+function getFormData() {
+const existing = orders.find((o) => o.id === els.editId.value);
+const received = els.orderReceived.checked || els.trackingStage.value === "Order Received" || els.trackingStage.value === "Delivered to Customer";
+return {
+id: els.editId.value || String(Date.now()),
+sno: els.sno.value.trim(),
+staffName: els.staffName.value.trim(),
+dueDate: els.dueDate.value,
+trackingStage: els.trackingStage.value,
+totalAmount: els.totalAmount.value,
+advanceAmount: els.advanceAmount.value,
+paymentStatus: els.paymentStatus.value,
+items: collectItemsFromForm(),
+customerName: els.customerName.value.trim(),
+customerAddress: els.customerAddress.value.trim(),
+phone: els.phone.value.trim(),
+supplierName: els.supplierName.value.trim(),
+supplierAddress: els.supplierAddress.value.trim(),
+notes: els.notes.value.trim(),
+orderReceived: received,
+history: existing && Array.isArray(existing.history) ? existing.history : [],
+updatedAt: new Date().toLocaleString()
+};
+}
+
+function loadOrderIntoForm(rawOrder) {
+const order = normalizeOrder(rawOrder);
+els.editId.value = order.id;
+els.sno.value = order.sno || "";
+els.staffName.value = order.staffName || "";
+els.dueDate.value = order.dueDate || "";
+els.trackingStage.value = order.trackingStage || "Order Booked";
+els.totalAmount.value = order.totalAmount ?? "";
+els.advanceAmount.value = order.advanceAmount ?? "";
+els.paymentStatus.value = order.paymentStatus || "Unpaid";
+
+els.itemsContainer.innerHTML = "";
+order.items.forEach((it) => createItemBlock(it));
+
+els.customerName.value = order.customerName || "";
+els.customerAddress.value = order.customerAddress || "";
+els.phone.value = order.phone || "";
+els.supplierName.value = order.supplierName || "";
+els.supplierAddress.value = order.supplierAddress || "";
+els.notes.value = order.notes || "";
+els.orderReceived.checked = Boolean(order.orderReceived);
+
+renderFormStageStepper();
+updateFormSummaries();
+els.saveOrderBtn.textContent = "Update Order";
+window.scrollTo({ top: 0, behavior: "smooth" });
+showStatus(`Editing S.No: ${order.sno || order.id}`);
+}
+
+function populateForm(rawOrder) {
+const order = normalizeOrder(rawOrder);
+requestPassword(
+"Password Required to Edit Order",
+`Enter your password to edit Order S.No "${order.sno || order.id}".`,
+() => loadOrderIntoForm(order)
+);
+}
+
+function resetForm() {
+els.form.reset();
+els.editId.value = "";
+els.trackingStage.value = "Order Booked";
+els.paymentStatus.value = "Unpaid";
+els.itemsContainer.innerHTML = "";
+createItemBlock();
+renderFormStageStepper();
+updateFormSummaries();
+els.saveOrderBtn.textContent = "Save Order";
+}
+
+els.resetFormBtn.addEventListener("click", () => {
+resetForm();
+showStatus("Form cleared.");
+});
+
+function persistOrderFromForm(data) {
+const idx = orders.findIndex((o) => o.id === data.id);
+const nowStr = new Date().toLocaleString();
+
+if (idx >= 0) {
+const prev = normalizeOrder(orders[idx]);
+const nextHistory = [...prev.history];
+if (prev.trackingStage !== data.trackingStage) {
+nextHistory.unshift({
+time: nowStr,
+stage: data.trackingStage,
+note: `Stage updated from "${prev.trackingStage}" to "${data.trackingStage}" by ${data.staffName}`
+});
+} else {
+nextHistory.unshift({
+time: nowStr,
+stage: data.trackingStage,
+note: `Order updated (${data.items.length} item(s))`
+});
+}
+data.history = nextHistory;
+orders[idx] = data;
+showStatus(`Order S.No "${data.sno}" updated.`);
+} else {
+data.history = [
+{
+time: nowStr,
+stage: data.trackingStage,
+note: `Order booked by ${data.staffName} with ${data.items.length} item(s)`
+}
+];
+orders.unshift(data);
+showStatus(`Order S.No "${data.sno}" saved in ZIBA ORDER TAKING.`);
+}
+
+saveOrders();
+renderTable();
+resetForm();
+}
+
+els.form.addEventListener("submit", (e) => {
+e.preventDefault();
+const data = getFormData();
+if (!data.sno || !data.staffName || !data.customerName || !data.phone || !data.supplierName) {
+showStatus("Please fill in Order S.No, Staff Name, Customer Name, Phone Number, and Supplier Name.", true);
+return;
+}
+
+const invalidItem = data.items.find((it) => !it.item || !it.purity || !it.qty);
+if (invalidItem || data.items.length === 0) {
+showStatus("Each item must have Item Name, Gold Purity, and Qty.", true);
+return;
+}
+
+const isUpdate = orders.some((o) => o.id === data.id);
+requestPassword(
+isUpdate ? "Password Required to Update Order" : "Password Required to Save Order",
+isUpdate
+? `Enter your password to save changes to Order S.No "${data.sno}".`
+: `Enter your password to save new Order S.No "${data.sno}".`,
+() => persistOrderFromForm(data)
+);
+});
+
+// FULL TRACKING MODAL
+function openTrackerModal(id) {
+const found = orders.find((o) => o.id === id);
+if (!found) return;
+const order = normalizeOrder(found);
+const t = computeOrderTotals(order);
+
+const stageOptionsHtml = TRACKING_STAGES.map(
+(st) => `<option value="${escapeHtml(st)}" ${order.trackingStage === st ? "selected" : ""}>${escapeHtml(st)}</option>`
+).join("");
+
+const historyHtml = order.history
+.map(
+(h) => `
+<div class="timeline-item">
+<div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+<strong>${escapeHtml(h.stage)}</strong>
+<span class="timeline-time">${escapeHtml(h.time)}</span>
+</div>
+<div style="margin-top: 4px; color: #333;">${escapeHtml(h.note || "")}</div>
+</div>
+`
+)
+.join("");
+
+els.trackerModalTitle.textContent = `Order Tracking — S.No ${order.sno} (${order.customerName})`;
+els.trackerModalBody.innerHTML = `
+<div class="summary-strip" style="margin-top: 0;">
+<div class="summary-box">
+<div class="summary-label">Current Stage</div>
+<div class="summary-value">${escapeHtml(order.trackingStage)}</div>
+</div>
+<div class="summary-box">
+<div class="summary-label">Order Received</div>
+<div class="summary-value ${order.orderReceived ? "balance-clear" : "balance-due"}">
+${order.orderReceived ? "YES — Received" : "NO — Pending"}
+</div>
+</div>
+<div class="summary-box">
+<div class="summary-label">Due Date</div>
+<div class="summary-value">${escapeHtml(order.dueDate || "-")}</div>
+</div>
+<div class="summary-box">
+<div class="summary-label">Balance Due</div>
+<div class="summary-value ${t.balanceAmtNum > 0.009 ? "balance-due" : "balance-clear"}">
+${escapeHtml(formatCurrency(t.balanceAmtNum))}
+</div>
+</div>
+</div>
+
+<div class="grid">
+<div>
+<label for="quickStageSelect">Update Tracking Stage</label>
+<select id="quickStageSelect">${stageOptionsHtml}</select>
+</div>
+<div>
+<label for="quickTrackNote">Tracking Remark / Supplier Update</label>
+<input type="text" id="quickTrackNote" placeholder="e.g., Dispatched to supplier / Hallmark done" />
+</div>
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+<button type="button" class="btn-primary btn-sm" id="saveQuickStageBtn">Update Stage &amp; Log</button>
+<button type="button" class="btn-secondary btn-sm" id="toggleReceivedInModalBtn">
+${order.orderReceived ? "Mark as Not Received" : "Mark as Order Received"}
+</button>
+</div>
+
+<div style="font-size: 0.92rem; font-weight: 700; color: var(--gold-dark);">Tracking Activity Log</div>
+<div class="timeline-list">${historyHtml}</div>
+`;
+
+els.trackerModalOverlay.classList.add("open");
+
+document.getElementById("saveQuickStageBtn").addEventListener("click", () => {
+const nextStage = document.getElementById("quickStageSelect").value;
+const remark = document.getElementById("quickTrackNote").value.trim();
+const nowStr = new Date().toLocaleString();
+
+found.trackingStage = nextStage;
+if (nextStage === "Order Received" || nextStage === "Delivered to Customer") {
+found.orderReceived = true;
+}
+found.updatedAt = nowStr;
+found.history = found.history || [];
+found.history.unshift({
+time: nowStr,
+stage: nextStage,
+note: remark || `Stage changed to "${nextStage}"`
+});
+
+saveOrders();
+renderTable();
+openTrackerModal(found.id);
+showStatus(`S.No "${found.sno}" stage updated to "${nextStage}".`);
+});
+
+document.getElementById("toggleReceivedInModalBtn").addEventListener("click", () => {
+toggleReceived(found.id);
+openTrackerModal(found.id);
+});
+}
+
+els.closeTrackerBtn.addEventListener("click", () => els.trackerModalOverlay.classList.remove("open"));
+els.trackerModalOverlay.addEventListener("click", (e) => {
+if (e.target === els.trackerModalOverlay) els.trackerModalOverlay.classList.remove("open");
+});
+
+// JSON BACKUP & RESTORE
+els.exportJsonBtn.addEventListener("click", () => {
+if (!orders.length) {
+showStatus("No saved orders to back up.", true);
+return;
+}
+const payload = {
+app: "ZibaOrderTaking",
+version: 2,
+exportedAt: new Date().toISOString(),
+logo: currentLogoDataUrl,
+orders
+};
+const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+const dateStamp = new Date().toISOString().slice(0, 10);
+const filename = `ZIBA_Orders_Backup_${dateStamp}.json`;
+shareOrDownloadFile(blob, filename, "ZIBA Orders JSON Backup", `${orders.length} orders backed up.`);
+});
+
+els.importJsonBtn.addEventListener("click", () => {
+els.importJsonInput.value = "";
+els.importJsonInput.click();
+});
+
+els.importJsonInput.addEventListener("change", (e) => {
+const file = e.target.files[0];
+if (!file) return;
+
+const reader = new FileReader();
+reader.onload = (event) => {
+try {
+const parsed = JSON.parse(event.target.result);
+const importedList = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.orders) ? parsed.orders : null;
+if (!importedList) {
+showStatus("Invalid JSON backup file format.", true);
+return;
+}
+
+if (parsed && parsed.logo && typeof parsed.logo === "string") {
+currentLogoDataUrl = parsed.logo;
+try {
+localStorage.setItem(LOGO_STORAGE_KEY, currentLogoDataUrl);
+} catch {}
+applyLogo();
+}
+
+const shouldMerge =
+orders.length > 0 &&
+confirm(
+`Found ${importedList.length} orders in backup.\n\nClick OK to MERGE with existing ${orders.length} orders (matching IDs will be updated), or Cancel to REPLACE all existing orders.`
+);
+
+if (shouldMerge) {
+const map = new Map(orders.map((o) => [String(o.id), normalizeOrder(o)]));
+importedList.forEach((item) => {
+const id = String(item.id || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+map.set(id, normalizeOrder({ ...item, id }));
+});
+orders = Array.from(map.values());
+showStatus(`Merged backup. Total orders now: ${orders.length}.`);
+} else {
+orders = importedList.map((item, idx) =>
+normalizeOrder({
+...item,
+id: String(item.id || `${Date.now()}_${idx}`)
+})
+);
+showStatus(`Restored ${orders.length} orders from backup.`);
+}
+
+saveOrders();
+renderTable();
+} catch {
+showStatus("Could not read JSON file. Make sure it is valid JSON.", true);
+}
+};
+reader.readAsText(file);
+});
+
+// CLEAN PRINT SLIP VIEW WITH ZIBA LOGO[span_2](start_span)[span_2](end_span)
+function openPrintSlip(rawOrder) {
+const order = normalizeOrder(rawOrder);
+if (!order.sno && !order.customerName && (!order.items[0] || !order.items[0].item)) {
+showStatus("Type order details first to view the print slip.", true);
+return;
+}
+
+const t = computeOrderTotals(order);
+
+const itemRowsHtml = order.items
+.map(
+(it, i) => `
+<tr>
+<td>${i + 1}</td>
+<td>${it.photo ? `<img src="${it.photo}" alt="Item ${i + 1}" />` : "-"}</td>
+<td><strong>${escapeHtml(it.item || "-")}</strong></td>
+<td>${escapeHtml(it.purity || "-")}</td>
+<td>${escapeHtml(it.size || "-")}</td>
+<td>${escapeHtml(it.qty || "-")}</td>
+<td>${formatGrams(it.grossWeight)}</td>
+<td>${formatGrams(it.netWeight)}</td>
+</tr>
+`
+)
+.join("");
+
+els.printSlipContent.innerHTML = `
+<div class="slip-header">
+<div class="slip-brand-row">
+<img src="${currentLogoDataUrl}" alt="ZIBA Logo" class="slip-logo" />
+<div>
+<div class="slip-title">ZIBA ORDER SLIP</div>
+<div style="font-size: 0.78rem; letter-spacing: 1.5px; font-weight: 700; color: #555;">ZIBA GOLD &amp; DIAMONDS</div>
+<div style="font-size: 0.86rem; color: #333; margin-top: 2px;">Order S.No: <strong>${escapeHtml(order.sno || "-")}</strong></div>
+</div>
+</div>
+<div class="slip-meta">
+<div><strong>Stage:</strong> ${escapeHtml(order.trackingStage)}</div>
+<div><strong>Received:</strong> ${order.orderReceived ? "YES" : "NO"}</div>
+<div><strong>Due Date:</strong> ${escapeHtml(order.dueDate || "-")}</div>
+<div><strong>Date:</strong> ${escapeHtml(order.updatedAt || new Date().toLocaleString())}</div>
+</div>
+</div>
+
+<div class="slip-top-info">
+<div><strong>Staff Taken By:</strong> ${escapeHtml(order.staffName || "-")}</div>
+<div><strong>Payment Status:</strong> ${escapeHtml(order.paymentStatus || "-")}</div>
+<div><strong>Total Amount:</strong> ${escapeHtml(formatCurrency(t.totalAmtNum))}</div>
+<div><strong>Advance / Balance:</strong> ${escapeHtml(formatCurrency(t.advAmtNum))} / <strong>${escapeHtml(formatCurrency(t.balanceAmtNum))}</strong></div>
+</div>
+
+<table class="slip-items-table">
+<thead>
+<tr>
+<th>#</th>
+<th>Photo</th>
+<th>Item</th>
+<th>Purity</th>
+<th>Size</th>
+<th>Qty</th>
+<th>Gross Wt</th>
+<th>Net Wt</th>
+</tr>
+</thead>
+<tbody>
+${itemRowsHtml}
+</tbody>
+</table>
+
+<div class="slip-totals-bar">
+<span>Total Gross Wt: ${t.totalGross.toFixed(3)} g</span>
+<span>Total Net Wt: ${t.totalNet.toFixed(3)} g</span>
+<span>Total Diff: ${t.totalDiff.toFixed(3)} g</span>
+</div>
+
+<div class="slip-addresses">
+<div>
+<div style="font-weight: 700; margin-bottom: 4px;">Customer Details</div>
+<div><strong>Name:</strong> ${escapeHtml(order.customerName || "-")}</div>
+<div><strong>Phone:</strong> ${escapeHtml(order.phone || "-")}</div>
+<div><strong>Address:</strong> ${escapeHtml(order.customerAddress || "-")}</div>
+</div>
+<div>
+<div style="font-weight: 700; margin-bottom: 4px;">Supplier Details</div>
+<div><strong>Name:</strong> ${escapeHtml(order.supplierName || "-")}</div>
+<div><strong>Address:</strong> ${escapeHtml(order.supplierAddress || "-")}</div>
+</div>
+</div>
+
+<div style="font-size: 0.88rem;">
+<strong>Notes:</strong> ${escapeHtml(order.notes || "-")}
+</div>
+
+<div class="slip-footer">
+<span>Supplier Signature: ___________________</span>
+<span>Customer / Authorized Sign: ___________________</span>
+</div>
+`;
+
+els.slipModalOverlay.classList.add("open");
+}
+
+els.previewSlipBtn.addEventListener("click", () => openPrintSlip(getFormData()));
+els.closeSlipBtn.addEventListener("click", () => els.slipModalOverlay.classList.remove("open"));
+els.slipModalOverlay.addEventListener("click", (e) => {
+if (e.target === els.slipModalOverlay) els.slipModalOverlay.classList.remove("open");
+});
+els.doPrintBtn.addEventListener("click", () => window.print());
+
+// TEXT & PDF GENERATION (WITH SUPPLIER MODE HIDING ADVANCE & CUSTOMER DETAILS)
+function formatOrderText(rawOrder, forSupplier = false) {
+const order = normalizeOrder(rawOrder);
+const t = computeOrderTotals(order);
+
+const itemsText = order.items
+.map((it, idx) =>
+[
+` Item #${idx + 1}: ${it.item || "-"}`,
+` Purity : ${it.purity || "-"}`,
+` Size / Qty : ${it.size || "-"} / ${it.qty || "-"}`,
+` Gross / Net : ${formatGrams(it.grossWeight)} / ${formatGrams(it.netWeight)}`,
+` Photo : ${it.photo ? "Attached" : "No"}`
+].join("\n")
+)
+.join("\n");
+
+const lines = [
+"=========================================",
+forSupplier ? " ZIBA SUPPLIER ORDER SHEET " : " ZIBA GOLD & DIAMONDS ORDER ",
+"=========================================",
+`Order S.No : ${order.sno || "-"}`,
+`Staff Taken By : ${order.staffName || "-"}`,
+`Tracking Stage : ${order.trackingStage}`,
+`Order Received : ${order.orderReceived ? "YES (Received)" : "NO (Pending)"}`,
+`Due Date : ${order.dueDate || "-"}`,
+"-----------------------------------------",
+`ITEMS (${order.items.length})`,
+itemsText,
+"-----------------------------------------",
+"TOTAL WEIGHTS",
+`Total Gross Wt : ${t.totalGross.toFixed(3)} g`,
+`Total Net Wt : ${t.totalNet.toFixed(3)} g`,
+`Total Wt. Diff : ${t.totalDiff.toFixed(3)} g`
+];
+
+if (!forSupplier) {
+lines.push(
+"-----------------------------------------",
+"PAYMENT SUMMARY",
+`Payment Status : ${order.paymentStatus || "-"}`,
+`Total Amount : ${formatCurrencyAscii(t.totalAmtNum)}`,
+`Advance Paid : ${formatCurrencyAscii(t.advAmtNum)}`,
+`Balance Amount : ${formatCurrencyAscii(t.balanceAmtNum)}`,
+"-----------------------------------------",
+"CUSTOMER DETAILS",
+`Name : ${order.customerName || "-"}`,
+`Phone Number : ${order.phone || "-"}`,
+`Address : ${order.customerAddress || "-"}`
+);
+}
+
+lines.push(
+"-----------------------------------------",
+"SUPPLIER DETAILS",
+`Supplier Name : ${order.supplierName || "-"}`,
+`Supplier Addr. : ${order.supplierAddress || "-"}`,
+"-----------------------------------------",
+`Notes : ${order.notes || "-"}`,
+`Saved/Updated : ${order.updatedAt || new Date().toLocaleString()}`,
+"========================================="
+);
+
+return lines.join("\n");
+}
+
+function buildPdfBlob(rawOrder, forSupplier = false) {
+const order = normalizeOrder(rawOrder);
+const t = computeOrderTotals(order);
+const { jsPDF } = window.jspdf;
+const doc = new jsPDF({ unit: "pt", format: "a4" });
+
+let y = 44;
+if (currentLogoDataUrl) {
+try {
+const fmt = currentLogoDataUrl.startsWith("data:image/png") ? "PNG" : "JPEG";
+doc.addImage(currentLogoDataUrl, fmt, 40, 26, 42, 42);
+} catch {}
+}
+
+doc.setFont("helvetica", "bold");
+doc.setFontSize(17);
+doc.setTextColor(125, 91, 19);
+doc.text(forSupplier ? "ZIBA ORDER TAKING (SUPPLIER)" : "ZIBA ORDER TAKING", 92, 44);
+
+doc.setFontSize(9.5);
+doc.setTextColor(90, 80, 60);
+doc.text(
+forSupplier ? "ZIBA GOLD & DIAMONDS — SUPPLIER SLIP" : "ZIBA GOLD & DIAMONDS — ORDER SLIP",
+92,
+59
+);
+
+y = 78;
+doc.setDrawColor(184, 139, 42);
+doc.setLineWidth(1.5);
+doc.line(40, y, 555, y);
+
+y += 20;
+doc.setFontSize(10);
+doc.setTextColor(27, 25, 21);
+
+const headerRows = [
+["Order S.No", order.sno || "-"],
+["Staff Taken By", order.staffName || "-"],
+["Tracking Stage", order.trackingStage || "-"],
+["Order Received", order.orderReceived ? "YES (Received)" : "NO (Pending)"],
+["Due Date", order.dueDate || "-"],
+["Total Gross Wt", `${t.totalGross.toFixed(3)} g`],
+["Total Net Wt", `${t.totalNet.toFixed(3)} g`]
+];
+
+if (!forSupplier) {
+headerRows.push(
+["Payment Status", order.paymentStatus || "-"],
+["Total Amount", formatCurrencyAscii(t.totalAmtNum)],
+["Advance Paid", formatCurrencyAscii(t.advAmtNum)],
+["Balance Amount", formatCurrencyAscii(t.balanceAmtNum)],
+["Customer Name", order.customerName || "-"],
+["Phone Number", order.phone || "-"],
+["Customer Address", order.customerAddress || "-"]
+);
+}
+
+headerRows.push(
+["Supplier Name", order.supplierName || "-"],
+["Supplier Address", order.supplierAddress || "-"],
+["Notes", order.notes || "-"]
+);
+
+headerRows.forEach(([label, val]) => {
+doc.setFont("helvetica", "bold");
+doc.text(`${label}:`, 40, y);
+doc.setFont("helvetica", "normal");
+const wrapped = doc.splitTextToSize(String(val), 365);
+doc.text(wrapped, 165, y);
+y += Math.max(15.5, wrapped.length * 12 + 2.5);
+});
+
+y += 6;
+doc.setFont("helvetica", "bold");
+doc.setFontSize(11.5);
+doc.setTextColor(125, 91, 19);
+doc.text(`Order Items (${order.items.length})`, 40, y);
+y += 14;
+
+doc.setFontSize(9.5);
+doc.setTextColor(27, 25, 21);
+
+order.items.forEach((it, idx) => {
+const blockHeight = it.photo ? 90 : 50;
+if (y + blockHeight > 790) {
+doc.addPage();
+y = 46;
+}
+
+doc.setDrawColor(210, 195, 155);
+doc.setLineWidth(0.8);
+doc.rect(40, y - 8, 515, blockHeight - 6);
+
+doc.setFont("helvetica", "bold");
+doc.text(`#${idx + 1} ${it.item || "-"} (${it.purity || "-"})`, 50, y + 6);
+
+doc.setFont("helvetica", "normal");
+doc.text(`Size: ${it.size || "-"} | Qty: ${it.qty || "-"}`, 50, y + 21);
+doc.text(`Gross Wt: ${formatGrams(it.grossWeight)} | Net Wt: ${formatGrams(it.netWeight)}`, 50, y + 36);
+
+if (it.photo) {
+try {
+doc.addImage(it.photo, "JPEG", 468, y - 3, 74, 74);
+} catch {}
+}
+
+y += blockHeight + 4;
+});
+
+doc.setFontSize(8.5);
+doc.setTextColor(110, 110, 110);
+doc.text(`ZIBA GOLD & DIAMONDS • Generated: ${new Date().toLocaleString()}`, 40, 818);
+
+return doc.output("blob");
+}
+
+async function shareOrDownloadFile(blob, filename, title, fallbackText) {
+const file = new File([blob], filename, { type: blob.type });
+
+if (navigator.canShare && navigator.canShare({ files: [file] })) {
+try {
+await navigator.share({
+title,
+text: fallbackText,
+files: [file]
+});
+showStatus(`Shared ${filename} successfully.`);
+return;
+} catch (err) {
+if (err.name === "AbortError") {
+showStatus("Share cancelled.");
+return;
+}
+}
+}
+
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = filename;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+showStatus(`Downloaded ${filename}. You can now attach and share it anywhere.`);
+}
+
+function hasOrderContent(order) {
+return Boolean(order.sno || order.customerName || (order.items && order.items[0] && order.items[0].item));
+}
+
+function handleSharePdf(order, forSupplier = false) {
+const normalized = normalizeOrder(order);
+if (!hasOrderContent(normalized)) {
+showStatus("Type order details first before creating a PDF.", true);
+return;
+}
+const safeSno = (normalized.sno || "order").replace(/[^a-zA-Z0-9_-]/g, "_");
+const tag = forSupplier ? "Supplier" : "Full";
+const pdfBlob = buildPdfBlob(normalized, forSupplier);
+shareOrDownloadFile(
+pdfBlob,
+`ZIBA_${tag}_Order_${safeSno}.pdf`,
+`ZIBA ${tag} Order - ${normalized.sno || "Slip"}`,
+formatOrderText(normalized, forSupplier)
+);
+}
+
+function handleShareTxt(order, forSupplier = false) {
+const normalized = normalizeOrder(order);
+if (!hasOrderContent(normalized)) {
+showStatus("Type order details first before creating a text file.", true);
+return;
+}
+const safeSno = (normalized.sno || "order").replace(/[^a-zA-Z0-9_-]/g, "_");
+const tag = forSupplier ? "Supplier" : "Full";
+const textContent = formatOrderText(normalized, forSupplier);
+const txtBlob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
+shareOrDownloadFile(
+txtBlob,
+`ZIBA_${tag}_Order_${safeSno}.txt`,
+`ZIBA ${tag} Order - ${normalized.sno || "Slip"}`,
+textContent
+);
+}
+
+els.shareSupplierPdfBtn.addEventListener("click", () => handleSharePdf(getFormData(), true));
+els.shareSupplierTxtBtn.addEventListener("click", () => handleShareTxt(getFormData(), true));
+els.sharePdfBtn.addEventListener("click", () => handleSharePdf(getFormData(), false));
+els.shareTxtBtn.addEventListener("click", () => handleShareTxt(getFormData(), false));
+
+function toggleReceived(id) {
+const found = orders.find((o) => o.id === id);
+if (!found) return;
+const order = normalizeOrder(found);
+const nextReceived = !order.orderReceived;
+const nowStr = new Date().toLocaleString();
+const nextStage = nextReceived
+? order.trackingStage === "Delivered to Customer"
+? "Delivered to Customer"
+: "Order Received"
+: "Hallmark & QC";
+
+found.orderReceived = nextReceived;
+found.trackingStage = nextStage;
+found.updatedAt = nowStr;
+found.history = found.history || [];
+found.history.unshift({
+time: nowStr,
+stage: nextStage,
+note: nextReceived ? "Marked as Order Received" : "Marked as Pending / Not Received"
+});
+
+saveOrders();
+renderTable();
+showStatus(`Order S.No "${found.sno}" marked as ${nextReceived ? "Received" : "Pending"}.`);
+}
+
+function deleteOrder(id) {
+const order = orders.find((o) => o.id === id);
+if (!order) return;
+if (!confirm(`Delete order S.No "${order.sno}"?`)) return;
+orders = orders.filter((o) => o.id !== id);
+saveOrders();
+renderTable();
+showStatus("Order deleted.");
+}
+
+function renderTable() {
+updateCountsAndKpis();
+const q = (els.searchInput.value || "").toLowerCase().trim();
+
+const filtered = orders.map(normalizeOrder).filter((o) => {
+if (activeStatusFilter === "received" && !o.orderReceived) return false;
+if (activeStatusFilter === "pending" && (o.orderReceived || o.trackingStage === "Delivered to Customer")) return false;
+if (
+activeStatusFilter === "in_progress" &&
+!["Sent to Supplier", "In Making / Setting", "Hallmark & QC"].includes(o.trackingStage)
+) {
+return false;
+}
+if (activeStatusFilter === "delivered" && o.trackingStage !== "Delivered to Customer") return false;
+
+if (!q) return true;
+const orderMatches = [
+o.sno, o.staffName, o.trackingStage, o.paymentStatus, o.totalAmount,
+o.advanceAmount, o.customerName, o.customerAddress, o.phone,
+o.supplierName, o.supplierAddress, o.notes
+].some((field) => String(field || "").toLowerCase().includes(q));
+
+const itemMatches = o.items.some((it) =>
+[it.item, it.purity, it.size, it.qty, it.grossWeight, it.netWeight].some((f) =>
+String(f || "").toLowerCase().includes(q)
+)
+);
+
+return orderMatches || itemMatches;
+});
+
+if (!filtered.length) {
+els.ordersBody.innerHTML = `
+<tr>
+<td colspan="7" style="text-align: center; color: var(--muted); padding: 26px;">
+No orders match the current filter or search.
+</td>
+</tr>`;
+return;
+}
+
+els.ordersBody.innerHTML = filtered
+.map((o) => {
+const t = computeOrderTotals(o);
+const dueAlert = getDueAlertState(o);
+
+const itemsHtml = o.items
+.map(
+(it, idx) => `
+<div class="table-item-pill">
+${it.photo ? `<img src="${it.photo}" alt="Item ${idx + 1}" class="thumb" />` : ""}
+<div>
+<div><strong>${idx + 1}. ${escapeHtml(it.item)}</strong> — <span style="color: var(--gold-dark); font-weight: 600;">${escapeHtml(it.purity || "-")}</span></div>
+<div style="font-size: 0.79rem; color: #444;">Size: ${escapeHtml(it.size || "-")} | Qty: ${escapeHtml(it.qty || "-")}</div>
+<div style="font-size: 0.77rem; color: var(--muted);">Gross: ${formatGrams(it.grossWeight)} | Net: ${formatGrams(it.netWeight)}</div>
+</div>
+</div>
+`
+)
+.join("");
+
+return `
+<tr>
+<td>
+<strong>${escapeHtml(o.sno)}</strong>
+<div style="font-size: 0.8rem; color: #444; margin-top: 4px;">Staff: <strong>${escapeHtml(o.staffName || "-")}</strong></div>
+<div style="font-size: 0.75rem; color: var(--muted);">${o.items.length} item(s)</div>
+</td>
+<td>
+${itemsHtml}
+<div class="table-weight-totals">
+Total Gross: ${t.totalGross.toFixed(3)} g | Total Net: ${t.totalNet.toFixed(3)} g
+</div>
+${o.notes ? `<div style="font-size: 0.77rem; color: var(--muted); margin-top: 4px;">Note: ${escapeHtml(o.notes)}</div>` : ""}
+</td>
+<td>
+<div><strong>Total:</strong> ${escapeHtml(formatCurrency(t.totalAmtNum))}</div>
+<div><strong>Adv:</strong> ${escapeHtml(formatCurrency(t.advAmtNum))}</div>
+<div style="margin-top: 2px; color: ${t.balanceAmtNum > 0.009 ? "var(--danger)" : "var(--success)"};">
+<strong>Bal:</strong> ${escapeHtml(formatCurrency(t.balanceAmtNum))}
+</div>
+<div style="font-size: 0.75rem; color: var(--muted);">${escapeHtml(o.paymentStatus || "")}</div>
+<div style="font-size: 0.79rem; color: #444; margin-top: 4px;">Due: ${escapeHtml(o.dueDate || "-")}</div>
+${dueAlert.label ? `<span class="badge badge-overdue">${escapeHtml(dueAlert.label)}</span>` : ""}
+</td>
+<td>
+<strong>${escapeHtml(o.customerName)}</strong><br/>
+<span style="font-size: 0.8rem;">${escapeHtml(o.phone)}</span><br/>
+<span style="font-size: 0.77rem; color: var(--muted);">${escapeHtml(o.customerAddress || "-")}</span>
+</td>
+<td>
+<strong>${escapeHtml(o.supplierName)}</strong><br/>
+<span style="font-size: 0.77rem; color: var(--muted);">${escapeHtml(o.supplierAddress || "-")}</span>
+</td>
+<td>
+<span class="badge badge-stage">${escapeHtml(o.trackingStage)}</span><br/>
+<span class="badge ${o.orderReceived ? "badge-yes" : "badge-no"}">
+${o.orderReceived ? "Received" : "Pending"}
+</span><br/>
+<button type="button" class="btn-secondary btn-sm" style="margin-top: 5px;" onclick="toggleReceivedById('${o.id}')">
+${o.orderReceived ? "Mark Pending" : "Mark Received"}
+</button>
+</td>
+<td>
+<div class="row-actions">
+<button type="button" class="btn-track btn-sm" onclick="openTrackerById('${o.id}')">Track</button>
+<button type="button" class="btn-print btn-sm" onclick="openSlipById('${o.id}')">Slip</button>
+<button type="button" class="btn-secondary btn-sm" onclick="editOrderById('${o.id}')">Edit</button>
+<button type="button" class="btn-supplier-pdf btn-sm" onclick="shareSupplierPdfById('${o.id}')">Supp PDF</button>
+<button type="button" class="btn-supplier-txt btn-sm" onclick="shareSupplierTxtById('${o.id}')">Supp TXT</button>
+<button type="button" class="btn-share-pdf btn-sm" onclick="sharePdfById('${o.id}')">Full PDF</button>
+<button type="button" class="btn-share-txt btn-sm" onclick="shareTxtById('${o.id}')">Full TXT</button>
+<button type="button" class="btn-danger btn-sm" onclick="deleteOrderById('${o.id}')">Delete</button>
+</div>
+</td>
+</tr>
+`;
+})
+.join("");
+}
+
+els.filterBtns.forEach((btn) => {
+btn.addEventListener("click", () => {
+activeStatusFilter = btn.dataset.filter;
+renderTable();
+});
+});
+
+window.editOrderById = (id) => {
+const found = orders.find((o) => o.id === id);
+if (found) populateForm(found);
+};
+window.openTrackerById = openTrackerModal;
+window.openSlipById = (id) => {
+const found = orders.find((o) => o.id === id);
+if (found) openPrintSlip(found);
+};
+window.toggleReceivedById = toggleReceived;
+window.deleteOrderById = deleteOrder;
+window.shareSupplierPdfById = (id) => {
+const found = orders.find((o) => o.id === id);
+if (found) handleSharePdf(found, true);
+};
+window.shareSupplierTxtById = (id) => {
+const found = orders.find((o) => o.id === id);
+if (found) handleShareTxt(found, true);
+};
+window.sharePdfById = (id) => {
+const found = orders.find((o) => o.id === id);
+if (found) handleSharePdf(found, false);
+};
+window.shareTxtById = (id) => {
+const found = orders.find((o) => o.id === id);
+if (found) handleShareTxt(found, false);
+};
+
+els.searchInput.addEventListener("input", renderTable);
+
+applyLogo();
+createItemBlock();
+renderFormStageStepper();
+updateFormSummaries();
+renderTable();
+setTimeout(() => els.loginPasswordInput.focus(), 60);
+</script>
+</body>
+</html>
