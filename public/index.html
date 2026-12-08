@@ -1628,6 +1628,8 @@ return [];
 
 function saveOrders() {
 localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+const owner = localStorage.getItem("ziba_gold_cloud_owner_v1");
+if (owner) localStorage.setItem(STORAGE_KEY + "_user_" + owner, JSON.stringify(orders));
 updateCountsAndKpis();
 scheduleCloudSync();
 }
@@ -2925,11 +2927,27 @@ return Array.from(merged.values());
 async function loadAndMergeCloudOrders() {
 if (!cloudUser) return;
 setCloudStatus("Loading cloud orders…");
+
+// Keep each signed-in account's device copy separate.
+const ownerKey = "ziba_gold_cloud_owner_v1";
+const previousOwner = localStorage.getItem(ownerKey);
+if (previousOwner && previousOwner !== cloudUser.id) {
+localStorage.setItem(STORAGE_KEY + "_user_" + previousOwner, JSON.stringify(orders));
+const savedForThisUser = localStorage.getItem(STORAGE_KEY + "_user_" + cloudUser.id);
+orders = savedForThisUser ? JSON.parse(savedForThisUser) : [];
+} else if (!previousOwner) {
+const legacyOrders = orders;
+const savedForThisUser = localStorage.getItem(STORAGE_KEY + "_user_" + cloudUser.id);
+orders = savedForThisUser ? JSON.parse(savedForThisUser) : legacyOrders;
+}
+localStorage.setItem(ownerKey, cloudUser.id);
+
 const { data, error } = await cloudClient.from("ziba_orderbooks")
 .select("orders").eq("user_id", cloudUser.id).maybeSingle();
 if (error) throw error;
 orders = mergeCloudOrders(orders, data && Array.isArray(data.orders) ? data.orders : []);
 localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+localStorage.setItem(STORAGE_KEY + "_user_" + cloudUser.id, JSON.stringify(orders));
 renderTable();
 cloudReady = true;
 await uploadCloudOrders();
